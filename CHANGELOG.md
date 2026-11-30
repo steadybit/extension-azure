@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.20
+
+- chore(deps): bump github.com/KimMachineGun/automemlimit
+- chore(deps): bump github.com/steadybit/extension-kit
+- chore(deps): bump the steadybit group with 2 updates
+- chore: remove invalid artifacthub.io/images annotation
+- ci: CLA check with a GitHub App token (#240)
+- ci: restart test environments without the deployer token (#246)
+- ci: stop passing unused secrets to the shared workflow (#245)
+- fix(ci): do not refresh the dev extension for runs from a fork (#243)
+
 ## v1.3.19
 
 - chore(deps): bump github.com/steadybit/discovery-kit/go/discovery_kit_sdk
