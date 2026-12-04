@@ -275,13 +275,11 @@ func (b *blockAction) Start(ctx context.Context, state *BlockActionState) (*acti
 			}, nil)
 
 		if err != nil {
-			err = cleanupRules(ctx, state, securityRulesClient)
-
-			if err != nil {
-				return nil, fmt.Errorf("failed to create a security rule; additionally failed to clean up security rules: %s", err)
+			if cleanupErr := cleanupRules(ctx, state, securityRulesClient); cleanupErr != nil {
+				return nil, fmt.Errorf("failed to create security rule %s in network security group %s (resource group %s): %w; additionally failed to clean up security rules: %w", ruleName, *securityGroup.Name, state.ResourceGroupName, err, cleanupErr)
 			}
 
-			return nil, fmt.Errorf("failed to create a security rule: %s", err)
+			return nil, fmt.Errorf("failed to create security rule %s in network security group %s (resource group %s): %w", ruleName, *securityGroup.Name, state.ResourceGroupName, err)
 		}
 
 		// Record the rule under the deterministic name we created it with (rather than the
@@ -295,13 +293,11 @@ func (b *blockAction) Start(ctx context.Context, state *BlockActionState) (*acti
 		})
 
 		if err != nil {
-			err = cleanupRules(ctx, state, securityRulesClient)
-
-			if err != nil {
-				return nil, fmt.Errorf("failed to create a security rule; additionally failed to clean up security rules: %s", err)
+			if cleanupErr := cleanupRules(ctx, state, securityRulesClient); cleanupErr != nil {
+				return nil, fmt.Errorf("failed to create security rule %s in network security group %s (resource group %s): %w; additionally failed to clean up security rules: %w", ruleName, *securityGroup.Name, state.ResourceGroupName, err, cleanupErr)
 			}
 
-			return nil, fmt.Errorf("failed to create a security rule (timeout): %s", err)
+			return nil, fmt.Errorf("failed to create security rule %s in network security group %s (resource group %s): %w", ruleName, *securityGroup.Name, state.ResourceGroupName, err)
 		}
 	}
 
