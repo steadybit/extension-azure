@@ -150,6 +150,7 @@ func (a *AppConfigurationAction) Start(ctx context.Context, state *AppConfigurat
 
 	if err != nil {
 		log.Error().Msgf("Failed to create Azure credential: %v", err)
+		return nil, extension_kit.ToError("Failed to create Azure credential.", err)
 	}
 
 	appConfigEndpoint, err := getAppConfigEndpoint(*state.Config)
@@ -165,23 +166,37 @@ func (a *AppConfigurationAction) Start(ctx context.Context, state *AppConfigurat
 		return nil, extension_kit.ToError("Failed to create Azure App Configuration client.", err)
 	}
 
-	client.SetSetting(ctx, fmt.Sprintf("Steadybit:FaultInjection:%s:Enabled", *state.Config.AppConfigurationSuffix), new("Yes"), nil)
-	client.SetSetting(ctx, fmt.Sprintf("Steadybit:FaultInjection:%s:Revision", *state.Config.AppConfigurationSuffix), new(uuid.New().String()), nil)
+	enabledKey := fmt.Sprintf("Steadybit:FaultInjection:%s:Enabled", *state.Config.AppConfigurationSuffix)
+	revisionKey := fmt.Sprintf("Steadybit:FaultInjection:%s:Revision", *state.Config.AppConfigurationSuffix)
+	if err := setSetting(ctx, client, appConfigEndpoint, enabledKey, new("Yes")); err != nil {
+		return nil, err
+	}
+	if err := setSetting(ctx, client, appConfigEndpoint, revisionKey, new(uuid.New().String())); err != nil {
+		return nil, err
+	}
 
 	for key, value := range state.Config.ToAppConfigKeyValuePairs(*state.Config.AppConfigurationSuffix) {
-		if _, err := client.SetSetting(ctx, key, value, nil); err != nil {
-			log.Error().Msgf("Failed to set setting %s: %v", key, err)
-			return nil, extension_kit.ToError(fmt.Sprintf("Failed to set setting %s", key), err)
+		if err := setSetting(ctx, client, appConfigEndpoint, key, value); err != nil {
+			return nil, err
 		}
 	}
 
 	return nil, nil
 }
 
+func setSetting(ctx context.Context, client *azappconfig.Client, appConfigEndpoint string, key string, value *string) error {
+	if _, err := client.SetSetting(ctx, key, value, nil); err != nil {
+		log.Error().Msgf("Failed to set setting %s in App Configuration %s: %v", key, appConfigEndpoint, err)
+		return extension_kit.ToError(fmt.Sprintf("Failed to set setting %s in App Configuration %s", key, appConfigEndpoint), err)
+	}
+	return nil
+}
+
 func (a *AppConfigurationAction) Stop(ctx context.Context, state *AppConfigurationActionState) (*action_kit_api.StopResult, error) {
 	cred, err := common.ConnectionAzure()
 	if err != nil {
 		log.Error().Msgf("Failed to create Azure credential: %v", err)
+		return nil, extension_kit.ToError("Failed to create Azure credential.", err)
 	}
 
 	appConfigEndpoint, err := getAppConfigEndpoint(*state.Config)
