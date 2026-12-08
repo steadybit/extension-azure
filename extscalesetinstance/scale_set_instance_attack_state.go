@@ -49,26 +49,26 @@ func (e *scaleSetInstanceAction) NewEmptyState() ScaleSetInstanceChangeState {
 func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          ScaleSetInstanceStateActionId,
-		Label:       "Change Virtual Machine State",
-		Description: "Restart, start, stop, deallocate or delete Azure scale set instances",
+		Label:       "Change virtual machine state",
+		Description: "Restart, start, stop, deallocate or delete Azure scale set instances.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
 			TargetType: TargetIDScaleSetInstance,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "cluster name",
-					Description: new("Find azure scale set instance by cluster name"),
+					Label:       "Cluster name",
+					Description: new("Find Azure scale set instance by cluster name"),
 					Query:       "azure-containerservice-managed-cluster.name=\"\"",
 				},
 				{
-					Label:       "instance name",
-					Description: new("Find azure scale set instance by name"),
+					Label:       "Instance name",
+					Description: new("Find Azure scale set instance by name"),
 					Query:       "azure-scale-set-instance.name=\"\"",
 				},
 				{
-					Label:       "scaleset name",
-					Description: new("Find azure scale set instance by scale set name"),
+					Label:       "Scale set name",
+					Description: new("Find Azure scale set instance by scale set name"),
 					Query:       "azure-scale-set.name=\"\"",
 				},
 			}),
@@ -81,7 +81,7 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 			{
 				Name:        "action",
 				Label:       "Action",
-				Description: new("The kind of state change operation to execute for the azure scale set instances"),
+				Description: new("The kind of state change operation to execute for the Azure scale set instances."),
 				Required:    new(true),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
@@ -90,7 +90,7 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 						Value: "restart",
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Power Off",
+						Label: "Power off",
 						Value: "power-off",
 					},
 					action_kit_api.ExplicitParameterOption{

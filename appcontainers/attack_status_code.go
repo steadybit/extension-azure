@@ -21,7 +21,7 @@ func getInjectStatusCodeDescription() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:              fmt.Sprintf("%s.status_code", TargetIDContainerApp),
 		Version:         extbuild.GetSemverVersionStringOrUnknown(),
-		Label:           "Inject Status Code",
+		Label:           "Inject status code",
 		Description:     "Injects status code into the function.",
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &azureFunctionTargetSelection,
@@ -51,7 +51,7 @@ func getInjectStatusCodeDescription() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "statusCode",
-				Label:        "Status Code",
+				Label:        "Status code",
 				Description:  new("Status code to inject into the function."),
 				Type:         action_kit_api.ActionParameterTypeInteger,
 				DefaultValue: new("400"),

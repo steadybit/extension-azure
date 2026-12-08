@@ -21,8 +21,8 @@ func getInjectExceptionDescription() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:              fmt.Sprintf("%s.exception", TargetIDContainerApp),
 		Version:         extbuild.GetSemverVersionStringOrUnknown(),
-		Label:           "Inject Exception",
-		Description:     "Injects exception into the containr app.",
+		Label:           "Inject exception",
+		Description:     "Injects exception into the container app.",
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &azureFunctionTargetSelection,
 		Technology:      new("Azure"),

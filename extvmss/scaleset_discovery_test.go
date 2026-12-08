@@ -41,7 +41,7 @@ func TestVMSSDescribe(t *testing.T) {
 func TestVMSSDescribeTarget(t *testing.T) {
 	td := (&scaleSetDiscovery{}).DescribeTarget()
 	assert.Equal(t, TargetIDScaleSet, td.Id)
-	assert.Contains(t, td.Label.One, "Virtual Machine Scale Set")
+	assert.Contains(t, td.Label.One, "virtual machine scale set")
 }
 
 func TestVMSSDescribeAttributes(t *testing.T) {

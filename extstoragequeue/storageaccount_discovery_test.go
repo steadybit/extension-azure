@@ -41,7 +41,7 @@ func TestStorageQueueDescribe(t *testing.T) {
 func TestStorageQueueDescribeTarget(t *testing.T) {
 	td := (&accountDiscovery{}).DescribeTarget()
 	assert.Equal(t, TargetIDStorageQueue, td.Id)
-	assert.Contains(t, td.Label.One, "Storage Queue")
+	assert.Contains(t, td.Label.One, "Storage queue")
 }
 
 func TestStorageQueueDescribeAttributes(t *testing.T) {

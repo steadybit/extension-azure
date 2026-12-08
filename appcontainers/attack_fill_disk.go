@@ -21,7 +21,7 @@ func getInjectFillDiskDescription() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:              fmt.Sprintf("%s.fill_disk", TargetIDContainerApp),
 		Version:         extbuild.GetSemverVersionStringOrUnknown(),
-		Label:           "Fill Diskspace",
+		Label:           "Fill diskspace",
 		Description:     "Fills tmp diskspace of the app container.",
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &azureFunctionTargetSelection,
@@ -51,7 +51,7 @@ func getInjectFillDiskDescription() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "megabytes",
-				Label:        "Megabytes To Fill",
+				Label:        "Megabytes to fill",
 				Description:  new("Megabytes to fill the disk with for each function execution."),
 				Type:         action_kit_api.ActionParameterTypeInteger,
 				DefaultValue: new("10"),

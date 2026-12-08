@@ -48,21 +48,21 @@ func (e *virtualMachineStateAction) NewEmptyState() VirtualMachineStateChangeSta
 func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          VirtualMachineStateActionId,
-		Label:       "Change Virtual Machine State",
-		Description: "Restart, stop, deallocate or delete Azure virtual machines",
+		Label:       "Change virtual machine state",
+		Description: "Restart, stop, deallocate or delete Azure virtual machines.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
 			TargetType: TargetIDVM,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "vm-name",
-					Description: new("Find azure virtual machine by name"),
+					Label:       "VM name",
+					Description: new("Find Azure virtual machine by name"),
 					Query:       "azure-vm.vm.name=\"\"",
 				},
 				{
-					Label:       "vm-id",
-					Description: new("Find azure virtual machine by vm-id"),
+					Label:       "VM ID",
+					Description: new("Find Azure virtual machine by VM ID"),
 					Query:       "azure-vm.vm.id=\"\"",
 				},
 			}),
@@ -75,7 +75,7 @@ func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription 
 			{
 				Name:        "action",
 				Label:       "Action",
-				Description: new("The kind of state change operation to execute for the azure virtual machines"),
+				Description: new("The kind of state change operation to execute for the Azure virtual machines."),
 				Required:    new(true),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
@@ -84,7 +84,7 @@ func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription 
 						Value: "restart",
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Power Off",
+						Label: "Power off",
 						Value: "power-off",
 					},
 					action_kit_api.ExplicitParameterOption{

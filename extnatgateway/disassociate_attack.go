@@ -65,17 +65,17 @@ func (a *natGatewayDisassociateAttack) NewEmptyState() NatGatewayDisassociateSta
 func (a *natGatewayDisassociateAttack) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:    NatGatewayDisassociateActionId,
-		Label: "Disassociate NAT Gateway",
-		Description: "Disassociates the NAT Gateway from all of its currently associated subnets to simulate an outbound-internet outage for the workloads in those subnets. " +
-			"Each subnet's NAT Gateway reference is restored on stop.",
+		Label: "Disassociate NAT gateway",
+		Description: "Disassociates the NAT gateway from all of its currently associated subnets to simulate an outbound-internet outage for the workloads in those subnets. " +
+			"Each subnet's NAT gateway reference is restored on stop.",
 		Version: extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:    new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
 			TargetType: TargetIDNatGateway,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "by NAT Gateway name",
-					Description: new("Find NAT Gateway by name"),
+					Label:       "By NAT gateway name",
+					Description: new("Find NAT gateway by name"),
 					Query:       "azure.nat-gateway.name=\"\"",
 				},
 			}),

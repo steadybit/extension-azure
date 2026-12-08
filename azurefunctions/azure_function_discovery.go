@@ -41,7 +41,7 @@ func (a *azureFunctionDiscovery) DescribeTarget() discovery_kit_api.TargetDescri
 		Id:       TargetIDAzureFunction,
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Function", Other: "Azure Functions"},
+		Label:    discovery_kit_api.PluralLabel{One: "Azure function", Other: "Azure functions"},
 		Category: new("cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
@@ -65,15 +65,15 @@ func (a *azureFunctionDiscovery) DescribeAttributes() []discovery_kit_api.Attrib
 		{
 			Attribute: "azure-function.state",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Function State",
-				Other: "Function States",
+				One:   "Function state",
+				Other: "Function states",
 			},
 		},
 		{
 			Attribute: "azure-function.default-hostname",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Default Hostname",
-				Other: "Default Hostnames",
+				One:   "Default hostname",
+				Other: "Default hostnames",
 			},
 		},
 		{

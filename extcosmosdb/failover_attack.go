@@ -75,7 +75,7 @@ func (a *cosmosFailoverAttack) NewEmptyState() CosmosDbFailoverState {
 func (a *cosmosFailoverAttack) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:    CosmosDbFailoverActionId,
-		Label: "Trigger Cosmos DB Failover",
+		Label: "Trigger Cosmos DB failover",
 		Description: "Promotes the secondary region to write for a multi-region Cosmos DB account, simulating a regional failover. " +
 			"Validates that your application correctly follows the SDK's automatic write-region tracking and that retry/backoff logic survives the promotion.",
 		Version: extbuild.GetSemverVersionStringOrUnknown(),
@@ -84,7 +84,7 @@ func (a *cosmosFailoverAttack) Describe() action_kit_api.ActionDescription {
 			TargetType: TargetIDCosmosDbAccount,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "by Cosmos DB account name",
+					Label:       "By Cosmos DB account name",
 					Description: new("Find Cosmos DB account by name"),
 					Query:       "azure.cosmosdb.account.name=\"\"",
 				},

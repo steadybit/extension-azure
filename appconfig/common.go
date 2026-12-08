@@ -14,7 +14,7 @@ var (
 		TargetType: TargetIDAzureAppConfiguration,
 		SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 			{
-				Label: "function name",
+				Label: "Function name",
 				Query: "app-configuration.resource.id=\"\"",
 			},
 		}),

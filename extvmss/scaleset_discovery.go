@@ -48,7 +48,7 @@ func (d *scaleSetDiscovery) DescribeTarget() discovery_kit_api.TargetDescription
 		Id:       TargetIDScaleSet,
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Virtual Machine Scale Set", Other: "Azure Virtual Machine Scale Sets"},
+		Label:    discovery_kit_api.PluralLabel{One: "Azure virtual machine scale set", Other: "Azure virtual machine scale sets"},
 		Category: new("cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{

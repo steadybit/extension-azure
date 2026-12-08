@@ -53,7 +53,7 @@ func (d *natGatewayDiscovery) DescribeTarget() discovery_kit_api.TargetDescripti
 		Id:       TargetIDNatGateway,
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure NAT Gateway", Other: "Azure NAT Gateways"},
+		Label:    discovery_kit_api.PluralLabel{One: "Azure NAT gateway", Other: "Azure NAT gateways"},
 		Category: new("cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
@@ -69,14 +69,14 @@ func (d *natGatewayDiscovery) DescribeTarget() discovery_kit_api.TargetDescripti
 
 func (d *natGatewayDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescription {
 	return []discovery_kit_api.AttributeDescription{
-		{Attribute: "azure.nat-gateway.name", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway name", Other: "NAT Gateway names"}},
-		{Attribute: "azure.nat-gateway.sku-name", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway SKU", Other: "NAT Gateway SKUs"}},
-		{Attribute: "azure.nat-gateway.zones", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway zone", Other: "NAT Gateway zones"}},
-		{Attribute: "azure.nat-gateway.idle-timeout-in-minutes", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway idle timeout (minutes)", Other: "NAT Gateway idle timeouts (minutes)"}},
-		{Attribute: "azure.nat-gateway.public-ip-addresses", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway Public IP", Other: "NAT Gateway Public IPs"}},
-		{Attribute: "azure.nat-gateway.public-ip-prefixes", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway Public IP prefix", Other: "NAT Gateway Public IP prefixes"}},
-		{Attribute: "azure.nat-gateway.subnets", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway subnet", Other: "NAT Gateway subnets"}},
-		{Attribute: "azure.nat-gateway.provisioning-state", Label: discovery_kit_api.PluralLabel{One: "NAT Gateway provisioning state", Other: "NAT Gateway provisioning states"}},
+		{Attribute: "azure.nat-gateway.name", Label: discovery_kit_api.PluralLabel{One: "NAT gateway name", Other: "NAT gateway names"}},
+		{Attribute: "azure.nat-gateway.sku-name", Label: discovery_kit_api.PluralLabel{One: "NAT gateway SKU", Other: "NAT gateway SKUs"}},
+		{Attribute: "azure.nat-gateway.zones", Label: discovery_kit_api.PluralLabel{One: "NAT gateway zone", Other: "NAT gateway zones"}},
+		{Attribute: "azure.nat-gateway.idle-timeout-in-minutes", Label: discovery_kit_api.PluralLabel{One: "NAT gateway idle timeout (minutes)", Other: "NAT gateway idle timeouts (minutes)"}},
+		{Attribute: "azure.nat-gateway.public-ip-addresses", Label: discovery_kit_api.PluralLabel{One: "NAT gateway public IP", Other: "NAT gateway public IPs"}},
+		{Attribute: "azure.nat-gateway.public-ip-prefixes", Label: discovery_kit_api.PluralLabel{One: "NAT gateway public IP prefix", Other: "NAT gateway public IP prefixes"}},
+		{Attribute: "azure.nat-gateway.subnets", Label: discovery_kit_api.PluralLabel{One: "NAT gateway subnet", Other: "NAT gateway subnets"}},
+		{Attribute: "azure.nat-gateway.provisioning-state", Label: discovery_kit_api.PluralLabel{One: "NAT gateway provisioning state", Other: "NAT gateway provisioning states"}},
 	}
 }
 

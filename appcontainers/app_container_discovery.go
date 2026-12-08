@@ -42,7 +42,7 @@ func (a *appContainerDiscovery) DescribeTarget() discovery_kit_api.TargetDescrip
 		Id:       TargetIDContainerApp,
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Container App", Other: "Container Apps"},
+		Label:    discovery_kit_api.PluralLabel{One: "Container app", Other: "Container apps"},
 		Category: new("cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
@@ -66,22 +66,22 @@ func (a *appContainerDiscovery) DescribeAttributes() []discovery_kit_api.Attribu
 		{
 			Attribute: "container-app.resource.id",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Container App Resource ID",
-				Other: "Container App Resource IDs",
+				One:   "Container app resource ID",
+				Other: "Container app resource IDs",
 			},
 		},
 		{
 			Attribute: "container-app.provisioning-state",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Provisioning State",
-				Other: "Provisioning States",
+				One:   "Provisioning state",
+				Other: "Provisioning states",
 			},
 		},
 		{
 			Attribute: "container-app.managed-environment.id",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Managed Environment ID",
-				Other: "Managed Environment IDs",
+				One:   "Managed environment ID",
+				Other: "Managed environment IDs",
 			},
 		},
 		{
