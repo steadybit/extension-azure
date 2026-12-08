@@ -93,7 +93,7 @@ func getAllNatGateways(ctx context.Context, client common.ArmResourceGraphApi) (
 		"Resources | where type =~ 'Microsoft.Network/natGateways' | project id, name, type, resourceGroup, location, tags, properties, sku, zones, subscriptionId",
 		toNatGatewayTarget)
 	if err != nil {
-		log.Error().Err(err).Msg("failed to get NAT Gateway results")
+		log.Error().Err(err).Msg("failed to get NAT gateway results")
 		return nil, err
 	}
 	return discovery_kit_commons.ApplyAttributeExcludes(targets, config.Config.DiscoveryAttributesExcludesNatGateway), nil

@@ -150,20 +150,20 @@ func (a *AppConfigurationAction) Start(ctx context.Context, state *AppConfigurat
 
 	if err != nil {
 		log.Error().Msgf("Failed to create Azure credential: %v", err)
-		return nil, extension_kit.ToError("Failed to create Azure credential.", err)
+		return nil, extension_kit.ToError("Failed to create Azure credential", err)
 	}
 
 	appConfigEndpoint, err := getAppConfigEndpoint(*state.Config)
 
 	if err != nil {
-		return nil, extension_kit.ToError("Failed to get App Configuration endpoint.", err)
+		return nil, extension_kit.ToError("Failed to get App Configuration endpoint", err)
 	}
 
 	client, err := azappconfig.NewClient(appConfigEndpoint, cred, nil)
 
 	if err != nil {
 		log.Error().Msgf("Failed to create Azure App Configuration client: %v", err)
-		return nil, extension_kit.ToError("Failed to create Azure App Configuration client.", err)
+		return nil, extension_kit.ToError("Failed to create Azure App Configuration client", err)
 	}
 
 	enabledKey := fmt.Sprintf("Steadybit:FaultInjection:%s:Enabled", *state.Config.AppConfigurationSuffix)
@@ -196,20 +196,20 @@ func (a *AppConfigurationAction) Stop(ctx context.Context, state *AppConfigurati
 	cred, err := common.ConnectionAzure()
 	if err != nil {
 		log.Error().Msgf("Failed to create Azure credential: %v", err)
-		return nil, extension_kit.ToError("Failed to create Azure credential.", err)
+		return nil, extension_kit.ToError("Failed to create Azure credential", err)
 	}
 
 	appConfigEndpoint, err := getAppConfigEndpoint(*state.Config)
 
 	if err != nil {
-		return nil, extension_kit.ToError("Failed to get App Configuration endpoint.", err)
+		return nil, extension_kit.ToError("Failed to get App Configuration endpoint", err)
 	}
 
 	client, err := azappconfig.NewClient(appConfigEndpoint, cred, nil)
 
 	if err != nil {
 		log.Error().Msgf("Failed to create Azure App Configuration client: %v", err)
-		return nil, extension_kit.ToError("Failed to create Azure App Configuration client.", err)
+		return nil, extension_kit.ToError("Failed to create Azure App Configuration client", err)
 	}
 
 	filter := *state.Config.AppConfigurationSuffix
