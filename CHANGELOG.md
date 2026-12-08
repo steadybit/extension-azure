@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- fix: the App Configuration attack reports an error when a setting can't be written
+
 ## v1.3.20
 
 - chore(deps): bump github.com/KimMachineGun/automemlimit
