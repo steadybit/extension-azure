@@ -56,10 +56,10 @@ func (d *vmDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 		Icon:    new(targetIcon),
 
 		// Labels used in the UI
-		Label: discovery_kit_api.PluralLabel{One: "Azure Virtual Machine", Other: "Azure Virtual Machines"},
+		Label: discovery_kit_api.PluralLabel{One: "Azure virtual machine", Other: "Azure virtual machines"},
 
 		// Category for the targets to appear in
-		Category: new("cloud"),
+		Category: new("Cloud"),
 
 		// Specify attributes shown in table columns and to be used for sorting
 		Table: discovery_kit_api.Table{
@@ -83,8 +83,8 @@ func (d *vmDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescript
 		{
 			Attribute: "azure-vm.hostname",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Host name",
-				Other: "Host names",
+				One:   "Hostname",
+				Other: "Hostnames",
 			},
 		},
 		{

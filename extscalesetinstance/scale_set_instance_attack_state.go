@@ -49,26 +49,26 @@ func (e *scaleSetInstanceAction) NewEmptyState() ScaleSetInstanceChangeState {
 func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          ScaleSetInstanceStateActionId,
-		Label:       "Change Virtual Machine State",
-		Description: "Restart, start, stop, deallocate or delete Azure scale set instances",
+		Label:       "Change virtual machine state",
+		Description: "Restart, start, stop, deallocate or delete Azure scale set instances.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
 			TargetType: TargetIDScaleSetInstance,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "cluster name",
-					Description: new("Find azure scale set instance by cluster name"),
+					Label:       "Cluster name",
+					Description: new("Find Azure scale set instance by cluster name"),
 					Query:       "azure-containerservice-managed-cluster.name=\"\"",
 				},
 				{
-					Label:       "instance name",
-					Description: new("Find azure scale set instance by name"),
+					Label:       "Instance name",
+					Description: new("Find Azure scale set instance by name"),
 					Query:       "azure-scale-set-instance.name=\"\"",
 				},
 				{
-					Label:       "scaleset name",
-					Description: new("Find azure scale set instance by scale set name"),
+					Label:       "Scale set name",
+					Description: new("Find Azure scale set instance by scale set name"),
 					Query:       "azure-scale-set.name=\"\"",
 				},
 			}),
@@ -81,7 +81,7 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 			{
 				Name:        "action",
 				Label:       "Action",
-				Description: new("The kind of state change operation to execute for the azure scale set instances"),
+				Description: new("The kind of state change operation to execute for the Azure scale set instances."),
 				Required:    new(true),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
@@ -90,7 +90,7 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 						Value: "restart",
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Power Off",
+						Label: "Power off",
 						Value: "power-off",
 					},
 					action_kit_api.ExplicitParameterOption{
@@ -110,27 +110,27 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 func (e *scaleSetInstanceAction) Prepare(_ context.Context, state *ScaleSetInstanceChangeState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	vmScaleSetName := request.Target.Attributes["azure-scale-set.name"]
 	if len(vmScaleSetName) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure-scaleset.name' attribute.", nil)
+		return nil, extension_kit.ToError("Target is missing the 'azure-scaleset.name' attribute", nil)
 	}
 
 	instanceId := request.Target.Attributes["azure-scale-set-instance.id"]
 	if len(instanceId) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure-scaleset-instance.id' attribute.", nil)
+		return nil, extension_kit.ToError("Target is missing the 'azure-scaleset-instance.id' attribute", nil)
 	}
 
 	subscriptionId := request.Target.Attributes["azure.subscription.id"]
 	if len(subscriptionId) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure.subscription.id' attribute.", nil)
+		return nil, extension_kit.ToError("Target is missing the 'azure.subscription.id' attribute", nil)
 	}
 
 	resourceGroupName := request.Target.Attributes["azure.resource-group.name"]
 	if len(resourceGroupName) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure.resource-group.name' attribute.", nil)
+		return nil, extension_kit.ToError("Target is missing the 'azure.resource-group.name' attribute", nil)
 	}
 
 	action := request.Config["action"]
 	if action == nil {
-		return nil, extension_kit.ToError("Missing attack action parameter.", nil)
+		return nil, extension_kit.ToError("Missing attack action parameter", nil)
 	}
 
 	state.SubscriptionId = subscriptionId[0]
@@ -144,7 +144,7 @@ func (e *scaleSetInstanceAction) Prepare(_ context.Context, state *ScaleSetInsta
 func (e *scaleSetInstanceAction) Start(ctx context.Context, state *ScaleSetInstanceChangeState) (*action_kit_api.StartResult, error) {
 	client, err := e.clientProvider(state.SubscriptionId)
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize azure client for subscription %s", state.SubscriptionId), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
 	}
 
 	if state.Action == "restart" {
@@ -160,7 +160,7 @@ func (e *scaleSetInstanceAction) Start(ctx context.Context, state *ScaleSetInsta
 	}
 
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack '%s' on vm '%s'", state.Action, state.VmScaleSetName), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack '%s' on VM '%s'", state.Action, state.VmScaleSetName), err)
 	}
 
 	return nil, nil

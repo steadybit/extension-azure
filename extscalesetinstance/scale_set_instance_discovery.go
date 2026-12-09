@@ -60,10 +60,10 @@ func (d *ssiDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 		Icon:    new(targetIcon),
 
 		// Labels used in the UI
-		Label: discovery_kit_api.PluralLabel{One: "Azure Scale Set Instance", Other: "Azure Scale Set Instances"},
+		Label: discovery_kit_api.PluralLabel{One: "Azure scale set instance", Other: "Azure scale set instances"},
 
 		// Category for the targets to appear in
-		Category: new("cloud"),
+		Category: new("Cloud"),
 
 		// Specify attributes shown in table columns and to be used for sorting
 		Table: discovery_kit_api.Table{
@@ -102,8 +102,8 @@ func (d *ssiDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescrip
 		{
 			Attribute: "azure-scale-set-instance.hostname",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Host name",
-				Other: "Host names",
+				One:   "Hostname",
+				Other: "Hostnames",
 			},
 		},
 		{

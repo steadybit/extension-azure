@@ -55,7 +55,7 @@ func (a *nodePoolTerminateInstancesAttack) NewEmptyState() NodePoolTerminateInst
 func (a *nodePoolTerminateInstancesAttack) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:    NodePoolTerminateInstancesActionId,
-		Label: "Trigger Terminate AKS Instances",
+		Label: "Trigger terminate AKS instances",
 		Description: "Deletes a percentage of nodes from an AKS managed node pool via the AKS API. " +
 			"With cluster-autoscaler enabled, AKS replaces the deleted nodes within minutes; without autoscaling, the pool shrinks until manually scaled back. " +
 			"Validates pod rescheduling, PDB enforcement, and cluster-autoscaler scale-up timing.",
@@ -65,7 +65,7 @@ func (a *nodePoolTerminateInstancesAttack) Describe() action_kit_api.ActionDescr
 			TargetType: TargetIDNodePool,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "by cluster and node pool name",
+					Label:       "By cluster and node pool name",
 					Description: new("Find AKS node pool by cluster name and node pool name"),
 					Query:       "azure.aks.cluster.name=\"\" and azure.aks.nodepool.name=\"\"",
 				},
@@ -102,7 +102,7 @@ func (a *nodePoolTerminateInstancesAttack) Prepare(ctx context.Context, state *N
 
 	pct := extutil.ToInt(request.Config["percentage"])
 	if pct < 1 || pct > 100 {
-		return nil, extension_kit.ToError("percentage must be between 1 and 100.", nil)
+		return nil, extension_kit.ToError("Percentage must be between 1 and 100", nil)
 	}
 	state.Percentage = pct
 
@@ -164,7 +164,7 @@ func (a *nodePoolTerminateInstancesAttack) Prepare(ctx context.Context, state *N
 
 func (a *nodePoolTerminateInstancesAttack) Start(ctx context.Context, state *NodePoolTerminateInstancesState) (*action_kit_api.StartResult, error) {
 	if len(state.MachineNames) == 0 {
-		return nil, extension_kit.ToError("No machines selected for termination.", nil)
+		return nil, extension_kit.ToError("No machines selected for termination", nil)
 	}
 	client, err := a.agentPoolsProvider(state.SubscriptionId)
 	if err != nil {

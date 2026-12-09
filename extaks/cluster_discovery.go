@@ -85,7 +85,7 @@ func (d *clusterDiscovery) DescribeTarget() discovery_kit_api.TargetDescription 
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
 		Label:    discovery_kit_api.PluralLabel{One: "Azure AKS cluster", Other: "Azure AKS clusters"},
-		Category: new("cloud"),
+		Category: new("Cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

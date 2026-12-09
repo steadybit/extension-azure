@@ -41,7 +41,7 @@ func TestNatGwDescribe(t *testing.T) {
 func TestNatGwDescribeTarget(t *testing.T) {
 	td := (&natGatewayDiscovery{}).DescribeTarget()
 	assert.Equal(t, TargetIDNatGateway, td.Id)
-	assert.Contains(t, td.Label.One, "NAT Gateway")
+	assert.Contains(t, td.Label.One, "NAT gateway")
 }
 
 func TestNatGwDescribeAttributes(t *testing.T) {

@@ -57,8 +57,8 @@ func (d *accountDiscovery) DescribeTarget() discovery_kit_api.TargetDescription 
 		Id:       TargetIDStorageQueue,
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Storage Queue", Other: "Azure Storage Queues"},
-		Category: new("cloud"),
+		Label:    discovery_kit_api.PluralLabel{One: "Azure Storage queue", Other: "Azure Storage queues"},
+		Category: new("Cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

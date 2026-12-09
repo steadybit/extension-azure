@@ -23,7 +23,7 @@ func getInjectLatencyDescription() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:              fmt.Sprintf("%s.latency", TargetIDAzureFunction),
 		Version:         extbuild.GetSemverVersionStringOrUnknown(),
-		Label:           "Inject Latency",
+		Label:           "Inject latency",
 		Description:     "Injects latency into the function.",
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &azureFunctionTargetSelection,
@@ -53,7 +53,7 @@ func getInjectLatencyDescription() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "minimumLatency",
-				Label:        "Minimum Latency",
+				Label:        "Minimum latency",
 				Description:  new("Minimum latency to inject into the function in milliseconds."),
 				Type:         action_kit_api.ActionParameterTypeDuration,
 				DefaultValue: new("1s"),
@@ -62,7 +62,7 @@ func getInjectLatencyDescription() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "maximumLatency",
-				Label:        "Maximum Latency",
+				Label:        "Maximum latency",
 				Description:  new("Maximum latency to inject into the function."),
 				Type:         action_kit_api.ActionParameterTypeDuration,
 				DefaultValue: new("2s"),

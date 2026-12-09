@@ -14,7 +14,7 @@ var (
 		TargetType: TargetIDNetworkSG,
 		SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 			{
-				Label: "network security group id",
+				Label: "Network security group ID",
 				Query: "network-security-group.id=\"\"",
 			},
 		}),

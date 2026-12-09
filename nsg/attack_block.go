@@ -60,12 +60,12 @@ func getInjectBlockDescription() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:              fmt.Sprintf("%s.block", TargetIDNetworkSG),
 		Version:         extbuild.GetSemverVersionStringOrUnknown(),
-		Label:           "Block Hosts",
+		Label:           "Block hosts",
 		Description:     "Block specific inbound or outbound traffic for specific hosts.",
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &networkSecurityGroupTargetSelection,
 		Technology:      new("Azure"),
-		Category:        new("Network Security Groups"),
+		Category:        new("Network security groups"),
 		Kind:            action_kit_api.Attack,
 		TimeControl:     action_kit_api.TimeControlExternal,
 		Parameters: []action_kit_api.ActionParameter{
@@ -81,7 +81,7 @@ func getInjectBlockDescription() action_kit_api.ActionDescription {
 			},
 			{
 				Name:         "hosts",
-				Label:        "Hosts To Block",
+				Label:        "Hosts to block",
 				Description:  new("Hosts to block from executing the function."),
 				Type:         action_kit_api.ActionParameterTypeStringArray,
 				DefaultValue: new(""),
@@ -91,7 +91,7 @@ func getInjectBlockDescription() action_kit_api.ActionDescription {
 			{
 				Name:         "direction",
 				Label:        "Block direction",
-				Description:  new("Direction in which to block traffic"),
+				Description:  new("Direction in which to block traffic."),
 				Type:         action_kit_api.ActionParameterTypeString,
 				Required:     new(true),
 				Order:        new(3),

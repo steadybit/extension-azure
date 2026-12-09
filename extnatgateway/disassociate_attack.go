@@ -22,7 +22,7 @@ import (
 
 const NatGatewayDisassociateActionId = "com.steadybit.extension_azure.nat-gateway.disassociate-subnets"
 
-// NatGatewayDisassociateState holds enough information to restore each subnet's NAT Gateway association.
+// NatGatewayDisassociateState holds enough information to restore each subnet's NAT gateway association.
 type NatGatewayDisassociateState struct {
 	SubscriptionId    string
 	ResourceGroupName string
@@ -65,17 +65,17 @@ func (a *natGatewayDisassociateAttack) NewEmptyState() NatGatewayDisassociateSta
 func (a *natGatewayDisassociateAttack) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:    NatGatewayDisassociateActionId,
-		Label: "Disassociate NAT Gateway",
-		Description: "Disassociates the NAT Gateway from all of its currently associated subnets to simulate an outbound-internet outage for the workloads in those subnets. " +
-			"Each subnet's NAT Gateway reference is restored on stop.",
+		Label: "Disassociate NAT gateway",
+		Description: "Disassociates the NAT gateway from all of its currently associated subnets to simulate an outbound-internet outage for the workloads in those subnets. " +
+			"Each subnet's NAT gateway reference is restored on stop.",
 		Version: extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:    new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
 			TargetType: TargetIDNatGateway,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "by NAT Gateway name",
-					Description: new("Find NAT Gateway by name"),
+					Label:       "By NAT gateway name",
+					Description: new("Find NAT gateway by name"),
 					Query:       "azure.nat-gateway.name=\"\"",
 				},
 			}),
@@ -111,13 +111,13 @@ func (a *natGatewayDisassociateAttack) Prepare(_ context.Context, state *NatGate
 
 	subnets := request.Target.Attributes["azure.nat-gateway.subnets"]
 	if len(subnets) == 0 {
-		return nil, extension_kit.ToError(fmt.Sprintf("NAT Gateway %s currently has no associated subnets", state.NatGatewayName), nil)
+		return nil, extension_kit.ToError(fmt.Sprintf("NAT gateway %s currently has no associated subnets", state.NatGatewayName), nil)
 	}
 	state.SubnetRefs = append(state.SubnetRefs, subnets...)
 	return &action_kit_api.PrepareResult{
 		Messages: new([]action_kit_api.Message{{
 			Level:   extutil.Ptr(action_kit_api.Info),
-			Message: fmt.Sprintf("Will disassociate %d subnet(s) from NAT Gateway %s", len(subnets), state.NatGatewayName),
+			Message: fmt.Sprintf("Will disassociate %d subnet(s) from NAT gateway %s", len(subnets), state.NatGatewayName),
 		}}),
 	}, nil
 }
@@ -135,14 +135,14 @@ func (a *natGatewayDisassociateAttack) Start(ctx context.Context, state *NatGate
 			continue
 		}
 		if err := updateSubnetNatGateway(ctx, client, rg, vnet, subnet, nil); err != nil {
-			return nil, extension_kit.ToError(fmt.Sprintf("Failed to disassociate NAT Gateway from subnet %s/%s in resource group %s", vnet, subnet, rg), err)
+			return nil, extension_kit.ToError(fmt.Sprintf("Failed to disassociate NAT gateway from subnet %s/%s in resource group %s", vnet, subnet, rg), err)
 		}
 		disassociated = append(disassociated, fmt.Sprintf("%s/%s", vnet, subnet))
 	}
 	return &action_kit_api.StartResult{
 		Messages: new([]action_kit_api.Message{{
 			Level:   extutil.Ptr(action_kit_api.Info),
-			Message: fmt.Sprintf("Disassociated NAT Gateway %s from %d subnet(s): %v", state.NatGatewayName, len(disassociated), disassociated),
+			Message: fmt.Sprintf("Disassociated NAT gateway %s from %d subnet(s): %v", state.NatGatewayName, len(disassociated), disassociated),
 		}}),
 	}, nil
 }
@@ -160,15 +160,15 @@ func (a *natGatewayDisassociateAttack) Stop(ctx context.Context, state *NatGatew
 		}
 		ngRef := &armnetwork.SubResource{ID: new(state.NatGatewayId)}
 		if err := updateSubnetNatGateway(ctx, client, rg, vnet, subnet, ngRef); err != nil {
-			log.Error().Err(err).Msgf("Failed to re-associate NAT Gateway %s with subnet %s/%s", state.NatGatewayName, vnet, subnet)
-			return nil, extension_kit.ToError(fmt.Sprintf("Failed to re-associate NAT Gateway %s with subnet %s/%s", state.NatGatewayName, vnet, subnet), err)
+			log.Error().Err(err).Msgf("Failed to re-associate NAT gateway %s with subnet %s/%s", state.NatGatewayName, vnet, subnet)
+			return nil, extension_kit.ToError(fmt.Sprintf("Failed to re-associate NAT gateway %s with subnet %s/%s", state.NatGatewayName, vnet, subnet), err)
 		}
 		restored = append(restored, fmt.Sprintf("%s/%s", vnet, subnet))
 	}
 	return &action_kit_api.StopResult{
 		Messages: new([]action_kit_api.Message{{
 			Level:   extutil.Ptr(action_kit_api.Info),
-			Message: fmt.Sprintf("Re-associated NAT Gateway %s with %d subnet(s): %v", state.NatGatewayName, len(restored), restored),
+			Message: fmt.Sprintf("Re-associated NAT gateway %s with %d subnet(s): %v", state.NatGatewayName, len(restored), restored),
 		}}),
 	}, nil
 }

@@ -52,7 +52,7 @@ func (d *queueDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
 		Label:    discovery_kit_api.PluralLabel{One: "Azure Service Bus queue", Other: "Azure Service Bus queues"},
-		Category: new("cloud"),
+		Category: new("Cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

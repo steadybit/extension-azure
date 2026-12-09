@@ -48,21 +48,21 @@ func (e *virtualMachineStateAction) NewEmptyState() VirtualMachineStateChangeSta
 func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          VirtualMachineStateActionId,
-		Label:       "Change Virtual Machine State",
-		Description: "Restart, stop, deallocate or delete Azure virtual machines",
+		Label:       "Change virtual machine state",
+		Description: "Restart, stop, deallocate or delete Azure virtual machines.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
 		TargetSelection: new(action_kit_api.TargetSelection{
 			TargetType: TargetIDVM,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "vm-name",
-					Description: new("Find azure virtual machine by name"),
+					Label:       "VM name",
+					Description: new("Find Azure virtual machine by name"),
 					Query:       "azure-vm.vm.name=\"\"",
 				},
 				{
-					Label:       "vm-id",
-					Description: new("Find azure virtual machine by vm-id"),
+					Label:       "VM ID",
+					Description: new("Find Azure virtual machine by VM ID"),
 					Query:       "azure-vm.vm.id=\"\"",
 				},
 			}),
@@ -75,7 +75,7 @@ func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription 
 			{
 				Name:        "action",
 				Label:       "Action",
-				Description: new("The kind of state change operation to execute for the azure virtual machines"),
+				Description: new("The kind of state change operation to execute for the Azure virtual machines."),
 				Required:    new(true),
 				Type:        action_kit_api.ActionParameterTypeString,
 				Options: new([]action_kit_api.ParameterOption{
@@ -84,7 +84,7 @@ func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription 
 						Value: "restart",
 					},
 					action_kit_api.ExplicitParameterOption{
-						Label: "Power Off",
+						Label: "Power off",
 						Value: "power-off",
 					},
 					action_kit_api.ExplicitParameterOption{
@@ -104,22 +104,22 @@ func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription 
 func (e *virtualMachineStateAction) Prepare(_ context.Context, state *VirtualMachineStateChangeState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	vmName := request.Target.Attributes["azure-vm.vm.name"]
 	if len(vmName) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure-vm.vm.name' attribute.", nil)
+		return nil, extension_kit.ToError("Target is missing the 'azure-vm.vm.name' attribute", nil)
 	}
 
 	subscriptionId := request.Target.Attributes["azure.subscription.id"]
 	if len(subscriptionId) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure.subscription.id' attribute.", nil)
+		return nil, extension_kit.ToError("Target is missing the 'azure.subscription.id' attribute", nil)
 	}
 
 	resourceGroupName := request.Target.Attributes["azure.resource-group.name"]
 	if len(resourceGroupName) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure.resource-group.name' attribute.", nil)
+		return nil, extension_kit.ToError("Target is missing the 'azure.resource-group.name' attribute", nil)
 	}
 
 	action := request.Config["action"]
 	if action == nil {
-		return nil, extension_kit.ToError("Missing attack action parameter.", nil)
+		return nil, extension_kit.ToError("Missing attack action parameter", nil)
 	}
 
 	state.SubscriptionId = subscriptionId[0]
@@ -132,7 +132,7 @@ func (e *virtualMachineStateAction) Prepare(_ context.Context, state *VirtualMac
 func (e *virtualMachineStateAction) Start(ctx context.Context, state *VirtualMachineStateChangeState) (*action_kit_api.StartResult, error) {
 	client, err := e.clientProvider(state.SubscriptionId)
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize azure client for subscription %s", state.SubscriptionId), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
 	}
 
 	if state.Action == "restart" {
@@ -148,7 +148,7 @@ func (e *virtualMachineStateAction) Start(ctx context.Context, state *VirtualMac
 	}
 
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack '%s' on vm '%s'", state.Action, state.VmName), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack '%s' on VM '%s'", state.Action, state.VmName), err)
 	}
 
 	return nil, nil

@@ -14,7 +14,7 @@ var (
 		TargetType: TargetIDAzureFunction,
 		SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 			{
-				Label: "function name",
+				Label: "Function name",
 				Query: "azure-function.resource.id=\"\"",
 			},
 		}),
