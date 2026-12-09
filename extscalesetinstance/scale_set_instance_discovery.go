@@ -102,8 +102,8 @@ func (d *ssiDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescrip
 		{
 			Attribute: "azure-scale-set-instance.hostname",
 			Label: discovery_kit_api.PluralLabel{
-				One:   "Host name",
-				Other: "Host names",
+				One:   "Hostname",
+				Other: "Hostnames",
 			},
 		},
 		{

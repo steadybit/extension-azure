@@ -102,7 +102,7 @@ func (a *nodePoolTerminateInstancesAttack) Prepare(ctx context.Context, state *N
 
 	pct := extutil.ToInt(request.Config["percentage"])
 	if pct < 1 || pct > 100 {
-		return nil, extension_kit.ToError("percentage must be between 1 and 100", nil)
+		return nil, extension_kit.ToError("Percentage must be between 1 and 100", nil)
 	}
 	state.Percentage = pct
 
