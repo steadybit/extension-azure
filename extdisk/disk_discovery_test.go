@@ -50,7 +50,7 @@ func TestDiskDescribeTarget(t *testing.T) {
 	assert.Equal(t, "Azure managed disk", td.Label.One)
 	assert.Equal(t, "Azure managed disks", td.Label.Other)
 	require.NotNil(t, td.Category)
-	assert.Equal(t, "cloud", *td.Category)
+	assert.Equal(t, "Cloud", *td.Category)
 	assert.NotEmpty(t, td.Table.Columns)
 }
 

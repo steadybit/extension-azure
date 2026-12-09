@@ -53,7 +53,7 @@ func (d *nodePoolDiscovery) DescribeTarget() discovery_kit_api.TargetDescription
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(nodePoolIcon),
 		Label:    discovery_kit_api.PluralLabel{One: "Azure AKS node pool", Other: "Azure AKS node pools"},
-		Category: new("cloud"),
+		Category: new("Cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

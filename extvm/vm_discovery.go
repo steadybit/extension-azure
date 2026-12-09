@@ -59,7 +59,7 @@ func (d *vmDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 		Label: discovery_kit_api.PluralLabel{One: "Azure virtual machine", Other: "Azure virtual machines"},
 
 		// Category for the targets to appear in
-		Category: new("cloud"),
+		Category: new("Cloud"),
 
 		// Specify attributes shown in table columns and to be used for sorting
 		Table: discovery_kit_api.Table{

@@ -42,7 +42,7 @@ func (a *azureFunctionDiscovery) DescribeTarget() discovery_kit_api.TargetDescri
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
 		Label:    discovery_kit_api.PluralLabel{One: "Azure function", Other: "Azure functions"},
-		Category: new("cloud"),
+		Category: new("Cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

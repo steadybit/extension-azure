@@ -54,7 +54,7 @@ func (d *diskDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
 		Label:    discovery_kit_api.PluralLabel{One: "Azure managed disk", Other: "Azure managed disks"},
-		Category: new("cloud"),
+		Category: new("Cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

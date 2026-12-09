@@ -53,7 +53,7 @@ func (d *namespaceDiscovery) DescribeTarget() discovery_kit_api.TargetDescriptio
 		Version:  extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:     new(targetIcon),
 		Label:    discovery_kit_api.PluralLabel{One: "Azure Service Bus namespace", Other: "Azure Service Bus namespaces"},
-		Category: new("cloud"),
+		Category: new("Cloud"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},
