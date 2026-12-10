@@ -74,7 +74,7 @@ func (a *queueDisableAttack) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:    QueueDisableActionId,
 		Label: "Disable Service Bus queue",
-		Description: "Sets the queue's status to 'Disabled' to drop both sends and receives. The original status is restored on stop. " +
+		Description: "Sets the queue's status to \"Disabled\" to drop both sends and receives. The original status is restored on stop. " +
 			"Validates how producers and consumers handle the queue being unavailable.",
 		Version: extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:    new(targetIcon),
@@ -82,7 +82,7 @@ func (a *queueDisableAttack) Describe() action_kit_api.ActionDescription {
 			TargetType: TargetIDQueue,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By namespace and queue name",
+					Label:       "Namespace and queue name",
 					Description: new("Find Service Bus queue by namespace and queue name"),
 					Query:       "azure.servicebus.namespace.name=\"\" and azure.servicebus.queue.name=\"\"",
 				},
@@ -204,7 +204,7 @@ func (a *topicDisableAttack) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:    TopicDisableActionId,
 		Label: "Disable Service Bus topic",
-		Description: "Sets the topic's status to 'Disabled' to drop both publishes and subscriber receives. The original status is restored on stop. " +
+		Description: "Sets the topic's status to \"Disabled\" to drop both publishes and subscriber receives. The original status is restored on stop. " +
 			"Validates how publishers and all subscribers handle the topic being unavailable.",
 		Version: extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:    new(targetIcon),
@@ -212,7 +212,7 @@ func (a *topicDisableAttack) Describe() action_kit_api.ActionDescription {
 			TargetType: TargetIDTopic,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By namespace and topic name",
+					Label:       "Namespace and topic name",
 					Description: new("Find Service Bus topic by namespace and topic name"),
 					Query:       "azure.servicebus.namespace.name=\"\" and azure.servicebus.topic.name=\"\"",
 				},

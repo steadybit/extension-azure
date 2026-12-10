@@ -55,7 +55,7 @@ func (a *nodePoolTerminateInstancesAttack) NewEmptyState() NodePoolTerminateInst
 func (a *nodePoolTerminateInstancesAttack) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:    NodePoolTerminateInstancesActionId,
-		Label: "Trigger terminate AKS instances",
+		Label: "Trigger AKS instance termination",
 		Description: "Deletes a percentage of nodes from an AKS managed node pool via the AKS API. " +
 			"With cluster-autoscaler enabled, AKS replaces the deleted nodes within minutes; without autoscaling, the pool shrinks until manually scaled back. " +
 			"Validates pod rescheduling, PDB enforcement, and cluster-autoscaler scale-up timing.",
@@ -65,7 +65,7 @@ func (a *nodePoolTerminateInstancesAttack) Describe() action_kit_api.ActionDescr
 			TargetType: TargetIDNodePool,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By cluster and node pool name",
+					Label:       "Cluster and node pool name",
 					Description: new("Find AKS node pool by cluster name and node pool name"),
 					Query:       "azure.aks.cluster.name=\"\" and azure.aks.nodepool.name=\"\"",
 				},

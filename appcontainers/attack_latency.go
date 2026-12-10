@@ -28,7 +28,7 @@ func getInjectLatencyDescription() action_kit_api.ActionDescription {
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &azureFunctionTargetSelection,
 		Technology:      new("Azure"),
-		Category:        new("Azure App Container"),
+		Category:        new("Azure Container Apps"),
 		Kind:            action_kit_api.Attack,
 		TimeControl:     action_kit_api.TimeControlExternal,
 		Parameters: []action_kit_api.ActionParameter{
@@ -78,7 +78,7 @@ func injectLatency(request action_kit_api.PrepareActionRequestBody) (*appconfig.
 	appConfigurationEndpoints := request.Target.Attributes["container-app.app-configuration.endpoint"]
 
 	if len(appConfigurationEndpoints) == 0 {
-		return nil, errors.New("no app configuration endpoint found, check if 'STEADYBIT_FAULT_INJECTION_ENDPOINT' environment variable is pointing to the correct app configuration and you are using the Steadybit .NET middleware (https://github.com/steadybit/failure-azure-functions-net)")
+		return nil, errors.New("no app configuration endpoint found, check if \"STEADYBIT_FAULT_INJECTION_ENDPOINT\" environment variable is pointing to the correct app configuration and you are using the Steadybit .NET middleware (https://github.com/steadybit/failure-azure-functions-net)")
 	}
 
 	return &appconfig.FaultInjectionConfig{

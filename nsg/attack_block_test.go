@@ -52,7 +52,7 @@ func TestBlockAction_Prepare_MissingResourceId(t *testing.T) {
 
 	assert.Error(t, err)
 	assert.Nil(t, result)
-	assert.Contains(t, err.Error(), "target is missing 'network-security-group.id' attribute")
+	assert.Contains(t, err.Error(), "target is missing \"network-security-group.id\" attribute")
 }
 
 func TestBlockAction_Prepare_InvalidResourceIdFormat(t *testing.T) {

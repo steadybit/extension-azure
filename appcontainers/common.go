@@ -14,7 +14,7 @@ var (
 		TargetType: TargetIDContainerApp,
 		SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 			{
-				Label: "Function name",
+				Label: "Container app resource ID",
 				Query: "container-app.resource.id=\"\"",
 			},
 		}),

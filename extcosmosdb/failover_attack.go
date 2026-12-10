@@ -84,7 +84,7 @@ func (a *cosmosFailoverAttack) Describe() action_kit_api.ActionDescription {
 			TargetType: TargetIDCosmosDbAccount,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By Cosmos DB account name",
+					Label:       "Cosmos DB account name",
 					Description: new("Find Cosmos DB account by name"),
 					Query:       "azure.cosmosdb.account.name=\"\"",
 				},
