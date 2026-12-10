@@ -115,7 +115,7 @@ func getInjectBlockDescription() action_kit_api.ActionDescription {
 func injectBlock(request action_kit_api.PrepareActionRequestBody) (*BlockHostsConfig, error) {
 	hostsInterface, ok := request.Config["hosts"].([]any)
 	if !ok {
-		return nil, fmt.Errorf("the 'hosts' config is missing or not a list")
+		return nil, fmt.Errorf("the \"hosts\" config is missing or not a list")
 	}
 	ipHosts := make([]string, 0)
 	hosts := make([]string, len(hostsInterface))
@@ -172,7 +172,7 @@ func (b *blockAction) Prepare(ctx context.Context, state *BlockActionState, requ
 	resourceId := request.Target.Attributes["network-security-group.id"]
 
 	if len(resourceId) == 0 {
-		return nil, fmt.Errorf("target is missing 'network-security-group.id' attribute")
+		return nil, fmt.Errorf("target is missing \"network-security-group.id\" attribute")
 	}
 
 	resource := resourceId[0]
@@ -210,7 +210,7 @@ func (b *blockAction) Start(ctx context.Context, state *BlockActionState) (*acti
 	subscriptionId, found := os.LookupEnv("AZURE_SUBSCRIPTION_ID")
 
 	if !found {
-		return nil, fmt.Errorf("'AZURE_SUBSCRIPTION_ID' environment variable is missing")
+		return nil, fmt.Errorf("\"AZURE_SUBSCRIPTION_ID\" environment variable is missing")
 	}
 
 	client, err := armnetwork.NewSecurityGroupsClient(subscriptionId, cred, nil)
@@ -222,7 +222,7 @@ func (b *blockAction) Start(ctx context.Context, state *BlockActionState) (*acti
 	securityGroup, err := client.Get(ctx, state.ResourceGroupName, state.NetworkSecurityGroupName, nil)
 
 	if err != nil {
-		return nil, fmt.Errorf("unable to retrieve security group '%s' in the resource group '%s' with error %s", state.NetworkSecurityGroupName, state.ResourceGroupName, err)
+		return nil, fmt.Errorf("unable to retrieve security group \"%s\" in the resource group \"%s\" with error %s", state.NetworkSecurityGroupName, state.ResourceGroupName, err)
 	}
 
 	securityRulesClient, err := armnetwork.NewSecurityRulesClient(subscriptionId, cred, nil)
@@ -314,7 +314,7 @@ func (b *blockAction) Stop(ctx context.Context, state *BlockActionState) (*actio
 	subscriptionId, found := os.LookupEnv("AZURE_SUBSCRIPTION_ID")
 
 	if !found {
-		return nil, fmt.Errorf("'AZURE_SUBSCRIPTION_ID' environment variable is missing")
+		return nil, fmt.Errorf("\"AZURE_SUBSCRIPTION_ID\" environment variable is missing")
 	}
 
 	client, err := armnetwork.NewSecurityRulesClient(subscriptionId, cred, nil)

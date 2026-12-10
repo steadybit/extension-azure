@@ -58,7 +58,7 @@ func TestAzureVirtualMachineStateAction_Prepare(t *testing.T) {
 					},
 				}),
 			}),
-			wantedError: extension_kit.ToError("Target is missing the 'azure.subscription.id' attribute", nil),
+			wantedError: extension_kit.ToError("Target is missing the \"azure.subscription.id\" attribute", nil),
 		},
 		{
 			name: "Should return error if vm name is missing",
@@ -73,7 +73,7 @@ func TestAzureVirtualMachineStateAction_Prepare(t *testing.T) {
 					},
 				}),
 			}),
-			wantedError: extension_kit.ToError("Target is missing the 'azure-vm.vm.name' attribute", nil),
+			wantedError: extension_kit.ToError("Target is missing the \"azure-vm.vm.name\" attribute", nil),
 		},
 		{
 			name: "Should return error if resource-group is missing",
@@ -88,7 +88,7 @@ func TestAzureVirtualMachineStateAction_Prepare(t *testing.T) {
 					},
 				}),
 			}),
-			wantedError: extension_kit.ToError("Target is missing the 'azure.resource-group.name' attribute", nil),
+			wantedError: extension_kit.ToError("Target is missing the \"azure.resource-group.name\" attribute", nil),
 		},
 		{
 			name: "Should return error if action is missing",

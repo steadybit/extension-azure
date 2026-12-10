@@ -110,22 +110,22 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 func (e *scaleSetInstanceAction) Prepare(_ context.Context, state *ScaleSetInstanceChangeState, request action_kit_api.PrepareActionRequestBody) (*action_kit_api.PrepareResult, error) {
 	vmScaleSetName := request.Target.Attributes["azure-scale-set.name"]
 	if len(vmScaleSetName) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure-scaleset.name' attribute", nil)
+		return nil, extension_kit.ToError("Target is missing the \"azure-scaleset.name\" attribute", nil)
 	}
 
 	instanceId := request.Target.Attributes["azure-scale-set-instance.id"]
 	if len(instanceId) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure-scaleset-instance.id' attribute", nil)
+		return nil, extension_kit.ToError("Target is missing the \"azure-scaleset-instance.id\" attribute", nil)
 	}
 
 	subscriptionId := request.Target.Attributes["azure.subscription.id"]
 	if len(subscriptionId) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure.subscription.id' attribute", nil)
+		return nil, extension_kit.ToError("Target is missing the \"azure.subscription.id\" attribute", nil)
 	}
 
 	resourceGroupName := request.Target.Attributes["azure.resource-group.name"]
 	if len(resourceGroupName) == 0 {
-		return nil, extension_kit.ToError("Target is missing the 'azure.resource-group.name' attribute", nil)
+		return nil, extension_kit.ToError("Target is missing the \"azure.resource-group.name\" attribute", nil)
 	}
 
 	action := request.Config["action"]
@@ -156,11 +156,11 @@ func (e *scaleSetInstanceAction) Start(ctx context.Context, state *ScaleSetInsta
 	} else if state.Action == "deallocate" {
 		_, err = client.BeginDeallocate(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
 	} else {
-		return nil, extension_kit.ToError(fmt.Sprintf("Unknown state change attack '%s'", state.Action), nil)
+		return nil, extension_kit.ToError(fmt.Sprintf("Unknown state change attack \"%s\"", state.Action), nil)
 	}
 
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack '%s' on VM '%s'", state.Action, state.VmScaleSetName), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack \"%s\" on VM \"%s\"", state.Action, state.VmScaleSetName), err)
 	}
 
 	return nil, nil

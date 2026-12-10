@@ -60,7 +60,7 @@ func TestAzureScaleSetInstanceAction_Prepare(t *testing.T) {
 					},
 				}),
 			}),
-			wantedError: extension_kit.ToError("Target is missing the 'azure.subscription.id' attribute", nil),
+			wantedError: extension_kit.ToError("Target is missing the \"azure.subscription.id\" attribute", nil),
 		},
 		{
 			name: "Should return error if instanceId is missing",
@@ -76,7 +76,7 @@ func TestAzureScaleSetInstanceAction_Prepare(t *testing.T) {
 					},
 				}),
 			}),
-			wantedError: extension_kit.ToError("Target is missing the 'azure-scaleset-instance.id' attribute", nil),
+			wantedError: extension_kit.ToError("Target is missing the \"azure-scaleset-instance.id\" attribute", nil),
 		},
 		{
 			name: "Should return error if vm name is missing",
@@ -92,7 +92,7 @@ func TestAzureScaleSetInstanceAction_Prepare(t *testing.T) {
 					},
 				}),
 			}),
-			wantedError: extension_kit.ToError("Target is missing the 'azure-scaleset.name' attribute", nil),
+			wantedError: extension_kit.ToError("Target is missing the \"azure-scaleset.name\" attribute", nil),
 		},
 		{
 			name: "Should return error if resource-group is missing",
@@ -108,7 +108,7 @@ func TestAzureScaleSetInstanceAction_Prepare(t *testing.T) {
 					},
 				}),
 			}),
-			wantedError: extension_kit.ToError("Target is missing the 'azure.resource-group.name' attribute", nil),
+			wantedError: extension_kit.ToError("Target is missing the \"azure.resource-group.name\" attribute", nil),
 		},
 		{
 			name: "Should return error if action is missing",
