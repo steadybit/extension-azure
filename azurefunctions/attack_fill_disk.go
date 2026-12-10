@@ -21,8 +21,8 @@ func getInjectFillDiskDescription() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:              fmt.Sprintf("%s.fill_disk", TargetIDAzureFunction),
 		Version:         extbuild.GetSemverVersionStringOrUnknown(),
-		Label:           "Fill diskspace",
-		Description:     "Fills tmp diskspace of the function.",
+		Label:           "Fill disk",
+		Description:     "Fills the disk space in /tmp of the function.",
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &azureFunctionTargetSelection,
 		Technology:      new("Azure"),
