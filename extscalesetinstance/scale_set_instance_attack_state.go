@@ -49,7 +49,7 @@ func (e *scaleSetInstanceAction) NewEmptyState() ScaleSetInstanceChangeState {
 func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 	return action_kit_api.ActionDescription{
 		Id:          ScaleSetInstanceStateActionId,
-		Label:       "Change virtual machine state",
+		Label:       "Change scale set instance state",
 		Description: "Restart, start, stop, deallocate or delete Azure scale set instances.",
 		Version:     extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:        new(targetIcon),
