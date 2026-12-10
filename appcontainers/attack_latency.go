@@ -28,7 +28,7 @@ func getInjectLatencyDescription() action_kit_api.ActionDescription {
 		Icon:            new(string(targetIcon)),
 		TargetSelection: &azureFunctionTargetSelection,
 		Technology:      new("Azure"),
-		Category:        new("Azure App Container"),
+		Category:        new("Azure Container Apps"),
 		Kind:            action_kit_api.Attack,
 		TimeControl:     action_kit_api.TimeControlExternal,
 		Parameters: []action_kit_api.ActionParameter{

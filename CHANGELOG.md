@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: the container app, app configuration and Azure Functions prefills were labeled "Function name"; the Container Apps category is now called "Azure Container Apps"
 - fix: sentence case for all user-visible labels, following the [wording guide](https://github.com/steadybit/extension-kit/blob/main/docs/wording.md)
 
 ## v1.3.21
