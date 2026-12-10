@@ -82,7 +82,7 @@ func (a *queueDisableAttack) Describe() action_kit_api.ActionDescription {
 			TargetType: TargetIDQueue,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By namespace and queue name",
+					Label:       "Namespace and queue name",
 					Description: new("Find Service Bus queue by namespace and queue name"),
 					Query:       "azure.servicebus.namespace.name=\"\" and azure.servicebus.queue.name=\"\"",
 				},
@@ -212,7 +212,7 @@ func (a *topicDisableAttack) Describe() action_kit_api.ActionDescription {
 			TargetType: TargetIDTopic,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By namespace and topic name",
+					Label:       "Namespace and topic name",
 					Description: new("Find Service Bus topic by namespace and topic name"),
 					Query:       "azure.servicebus.namespace.name=\"\" and azure.servicebus.topic.name=\"\"",
 				},

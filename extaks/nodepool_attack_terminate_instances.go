@@ -65,7 +65,7 @@ func (a *nodePoolTerminateInstancesAttack) Describe() action_kit_api.ActionDescr
 			TargetType: TargetIDNodePool,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By cluster and node pool name",
+					Label:       "Cluster and node pool name",
 					Description: new("Find AKS node pool by cluster name and node pool name"),
 					Query:       "azure.aks.cluster.name=\"\" and azure.aks.nodepool.name=\"\"",
 				},

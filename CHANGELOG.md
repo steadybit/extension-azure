@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- fix: prefill query labels name what the query is filled with, without a leading "By" (e.g. "Prefill query with: Table name")
 - fix: the scale set instance action is called "Change scale set instance state", not like the VM action
 - fix: "Trigger terminate AKS instances" is now "Trigger AKS instance termination"
 - fix: the Azure Functions and Container Apps "Fill diskspace" actions are now called "Fill disk", like the other fill disk actions

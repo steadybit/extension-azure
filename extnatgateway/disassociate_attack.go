@@ -74,7 +74,7 @@ func (a *natGatewayDisassociateAttack) Describe() action_kit_api.ActionDescripti
 			TargetType: TargetIDNatGateway,
 			SelectionTemplates: new([]action_kit_api.TargetSelectionTemplate{
 				{
-					Label:       "By NAT gateway name",
+					Label:       "NAT gateway name",
 					Description: new("Find NAT gateway by name"),
 					Query:       "azure.nat-gateway.name=\"\"",
 				},
