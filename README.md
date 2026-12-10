@@ -45,7 +45,7 @@ extensions:
 
 When installed as linux package this configuration is in`/etc/steadybit/extension-azure`.
 
-To obtain the needed azure keys, please refer to this documentation:
+To obtain the needed Azure keys, see this documentation:
 https://learn.microsoft.com/en-us/azure/active-directory/develop/howto-create-service-principal-portal#get-tenant-and-app-id-values-for-signing-in
 
 ## Installation
@@ -95,7 +95,7 @@ helm upgrade steadybit-extension-azure \
 
 ### Linux package
 
-Please use
+Use
 our [agent-linux.sh script](https://docs.steadybit.com/install-and-configure/install-agent/install-on-linux-hosts)
 to install the extension on your Linux machine. The script will download the latest version of the extension and install
 it using the package manager.
@@ -104,7 +104,7 @@ After installing, configure the extension by editing `/etc/steadybit/extension-a
 
 ## Extension registration
 
-Make sure that the extension is registered with the agent. In most cases this is done automatically. Please refer to
+Make sure that the extension is registered with the agent. In most cases this is done automatically. See
 the [documentation](https://docs.steadybit.com/install-and-configure/install-agent/extension-registration) for more
 information about extension registration and how to verify.
 
