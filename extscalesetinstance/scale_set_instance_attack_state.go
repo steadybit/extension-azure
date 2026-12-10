@@ -160,7 +160,7 @@ func (e *scaleSetInstanceAction) Start(ctx context.Context, state *ScaleSetInsta
 	}
 
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack \"%s\" on VM \"%s\"", state.Action, state.VmScaleSetName), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack \"%s\" on scale set \"%s\" instance \"%s\"", state.Action, state.VmScaleSetName, state.InstanceID), err)
 	}
 
 	return nil, nil
