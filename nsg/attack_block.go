@@ -148,7 +148,7 @@ func injectBlock(request action_kit_api.PrepareActionRequestBody) (*BlockHostsCo
 	} else if blockDirectionRequest == string(BlockOutbound) {
 		blockDirection = armnetwork.SecurityRuleDirectionOutbound
 	} else {
-		return nil, fmt.Errorf("invalid direction %s is specified, please select one of the following: %s, %s", blockDirectionRequest, string(BlockInbound), string(BlockOutbound))
+		return nil, fmt.Errorf("invalid direction %s: select one of %s, %s", blockDirectionRequest, string(BlockInbound), string(BlockOutbound))
 	}
 
 	return &BlockHostsConfig{
