@@ -50,11 +50,12 @@ func (d *topicDiscovery) Describe() discovery_kit_api.DiscoveryDescription {
 
 func (d *topicDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDTopic,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Event Grid topic", Other: "Azure Event Grid topics"},
-		Category: new("Cloud"),
+		Id:         TargetIDTopic,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure Event Grid topic", Other: "Azure Event Grid topics"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Event Grid topic", Other: "Event Grid topics"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

@@ -38,11 +38,12 @@ func NewAzureFunctionDiscovery() discovery_kit_sdk.TargetDiscovery {
 
 func (a *azureFunctionDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDAzureFunction,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure function", Other: "Azure functions"},
-		Category: new("Cloud"),
+		Id:         TargetIDAzureFunction,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure function", Other: "Azure functions"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Function", Other: "Functions"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

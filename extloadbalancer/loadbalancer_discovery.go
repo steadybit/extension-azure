@@ -50,11 +50,12 @@ func (d *loadBalancerDiscovery) Describe() discovery_kit_api.DiscoveryDescriptio
 
 func (d *loadBalancerDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDLoadBalancer,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Load Balancer", Other: "Azure Load Balancers"},
-		Category: new("Cloud"),
+		Id:         TargetIDLoadBalancer,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure Load Balancer", Other: "Azure Load Balancers"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Load Balancer", Other: "Load Balancers"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

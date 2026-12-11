@@ -50,11 +50,12 @@ func (d *apimDiscovery) Describe() discovery_kit_api.DiscoveryDescription {
 
 func (d *apimDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDApiManagement,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure API Management service", Other: "Azure API Management services"},
-		Category: new("Cloud"),
+		Id:         TargetIDApiManagement,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure API Management service", Other: "Azure API Management services"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "API Management service", Other: "API Management services"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},
