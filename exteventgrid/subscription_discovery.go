@@ -46,11 +46,12 @@ func (d *subscriptionDiscovery) Describe() discovery_kit_api.DiscoveryDescriptio
 
 func (d *subscriptionDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDSubscription,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Event Grid event subscription", Other: "Azure Event Grid event subscriptions"},
-		Category: new("Cloud"),
+		Id:         TargetIDSubscription,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure Event Grid event subscription", Other: "Azure Event Grid event subscriptions"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Event Grid event subscription", Other: "Event Grid event subscriptions"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

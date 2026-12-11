@@ -39,11 +39,12 @@ func NewAppContainerDiscovery() discovery_kit_sdk.TargetDiscovery {
 
 func (a *appContainerDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDContainerApp,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Container app", Other: "Container apps"},
-		Category: new("Cloud"),
+		Id:         TargetIDContainerApp,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure Container App", Other: "Azure Container Apps"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Container App", Other: "Container Apps"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

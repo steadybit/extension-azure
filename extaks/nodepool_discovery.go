@@ -49,11 +49,12 @@ func (d *nodePoolDiscovery) Describe() discovery_kit_api.DiscoveryDescription {
 
 func (d *nodePoolDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDNodePool,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(nodePoolIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure AKS node pool", Other: "Azure AKS node pools"},
-		Category: new("Cloud"),
+		Id:         TargetIDNodePool,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(nodePoolIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure AKS node pool", Other: "Azure AKS node pools"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "AKS node pool", Other: "AKS node pools"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

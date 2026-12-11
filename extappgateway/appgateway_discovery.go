@@ -50,11 +50,12 @@ func (d *appGatewayDiscovery) Describe() discovery_kit_api.DiscoveryDescription 
 
 func (d *appGatewayDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDAppGateway,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Application Gateway", Other: "Azure Application Gateways"},
-		Category: new("Cloud"),
+		Id:         TargetIDAppGateway,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure Application Gateway", Other: "Azure Application Gateways"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Application Gateway", Other: "Application Gateways"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},
