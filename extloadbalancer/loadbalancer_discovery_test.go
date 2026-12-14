@@ -41,7 +41,7 @@ func TestLBDescribe(t *testing.T) {
 func TestLBDescribeTarget(t *testing.T) {
 	td := (&loadBalancerDiscovery{}).DescribeTarget()
 	assert.Equal(t, TargetIDLoadBalancer, td.Id)
-	assert.Contains(t, td.Label.One, "Load Balancer")
+	assert.Contains(t, td.Label.One, "load balancer")
 }
 
 func TestLBDescribeAttributes(t *testing.T) {
