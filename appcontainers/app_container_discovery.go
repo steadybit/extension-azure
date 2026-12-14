@@ -42,8 +42,8 @@ func (a *appContainerDiscovery) DescribeTarget() discovery_kit_api.TargetDescrip
 		Id:         TargetIDContainerApp,
 		Version:    extbuild.GetSemverVersionStringOrUnknown(),
 		Icon:       new(targetIcon),
-		Label:      discovery_kit_api.PluralLabel{One: "Azure Container App", Other: "Azure Container Apps"},
-		ShortLabel: &discovery_kit_api.PluralLabel{One: "Container App", Other: "Container Apps"},
+		Label:      discovery_kit_api.PluralLabel{One: "Azure container app", Other: "Azure container apps"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Container app", Other: "Container apps"},
 		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
