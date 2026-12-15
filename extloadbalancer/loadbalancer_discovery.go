@@ -50,11 +50,12 @@ func (d *loadBalancerDiscovery) Describe() discovery_kit_api.DiscoveryDescriptio
 
 func (d *loadBalancerDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDLoadBalancer,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Load Balancer", Other: "Azure Load Balancers"},
-		Category: new("Cloud"),
+		Id:         TargetIDLoadBalancer,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure load balancer", Other: "Azure load balancers"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Load balancer", Other: "Load balancers"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},
@@ -69,16 +70,16 @@ func (d *loadBalancerDiscovery) DescribeTarget() discovery_kit_api.TargetDescrip
 
 func (d *loadBalancerDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescription {
 	return []discovery_kit_api.AttributeDescription{
-		{Attribute: "azure.load-balancer.name", Label: discovery_kit_api.PluralLabel{One: "Load Balancer name", Other: "Load Balancer names"}},
-		{Attribute: "azure.load-balancer.sku-name", Label: discovery_kit_api.PluralLabel{One: "Load Balancer SKU name", Other: "Load Balancer SKU names"}},
-		{Attribute: "azure.load-balancer.sku-tier", Label: discovery_kit_api.PluralLabel{One: "Load Balancer SKU tier", Other: "Load Balancer SKU tiers"}},
-		{Attribute: "azure.load-balancer.frontend.public-exposed", Label: discovery_kit_api.PluralLabel{One: "Load Balancer has public frontend", Other: "Load Balancer has public frontend"}},
-		{Attribute: "azure.load-balancer.frontend.zones", Label: discovery_kit_api.PluralLabel{One: "Load Balancer frontend zone", Other: "Load Balancer frontend zones"}},
-		{Attribute: "azure.load-balancer.backend-pool-count", Label: discovery_kit_api.PluralLabel{One: "Load Balancer backend pool count", Other: "Load Balancer backend pool counts"}},
-		{Attribute: "azure.load-balancer.load-balancing-rule-count", Label: discovery_kit_api.PluralLabel{One: "Load Balancer rule count", Other: "Load Balancer rule counts"}},
-		{Attribute: "azure.load-balancer.outbound-rule-count", Label: discovery_kit_api.PluralLabel{One: "Load Balancer outbound rule count", Other: "Load Balancer outbound rule counts"}},
-		{Attribute: "azure.load-balancer.probe-count", Label: discovery_kit_api.PluralLabel{One: "Load Balancer probe count", Other: "Load Balancer probe counts"}},
-		{Attribute: "azure.load-balancer.provisioning-state", Label: discovery_kit_api.PluralLabel{One: "Load Balancer provisioning state", Other: "Load Balancer provisioning states"}},
+		{Attribute: "azure.load-balancer.name", Label: discovery_kit_api.PluralLabel{One: "Load balancer name", Other: "Load balancer names"}},
+		{Attribute: "azure.load-balancer.sku-name", Label: discovery_kit_api.PluralLabel{One: "Load balancer SKU name", Other: "Load balancer SKU names"}},
+		{Attribute: "azure.load-balancer.sku-tier", Label: discovery_kit_api.PluralLabel{One: "Load balancer SKU tier", Other: "Load balancer SKU tiers"}},
+		{Attribute: "azure.load-balancer.frontend.public-exposed", Label: discovery_kit_api.PluralLabel{One: "Load balancer has public frontend", Other: "Load balancer has public frontend"}},
+		{Attribute: "azure.load-balancer.frontend.zones", Label: discovery_kit_api.PluralLabel{One: "Load balancer frontend zone", Other: "Load balancer frontend zones"}},
+		{Attribute: "azure.load-balancer.backend-pool-count", Label: discovery_kit_api.PluralLabel{One: "Load balancer backend pool count", Other: "Load balancer backend pool counts"}},
+		{Attribute: "azure.load-balancer.load-balancing-rule-count", Label: discovery_kit_api.PluralLabel{One: "Load balancer rule count", Other: "Load balancer rule counts"}},
+		{Attribute: "azure.load-balancer.outbound-rule-count", Label: discovery_kit_api.PluralLabel{One: "Load balancer outbound rule count", Other: "Load balancer outbound rule counts"}},
+		{Attribute: "azure.load-balancer.probe-count", Label: discovery_kit_api.PluralLabel{One: "Load balancer probe count", Other: "Load balancer probe counts"}},
+		{Attribute: "azure.load-balancer.provisioning-state", Label: discovery_kit_api.PluralLabel{One: "Load balancer provisioning state", Other: "Load balancer provisioning states"}},
 	}
 }
 
@@ -95,7 +96,7 @@ func getAllLoadBalancers(ctx context.Context, client common.ArmResourceGraphApi)
 		"Resources | where type =~ 'Microsoft.Network/loadBalancers' | project id, name, type, resourceGroup, location, tags, properties, sku, subscriptionId",
 		toLoadBalancerTarget)
 	if err != nil {
-		log.Error().Err(err).Msg("failed to get Load Balancer results")
+		log.Error().Err(err).Msg("failed to get load balancer results")
 		return nil, err
 	}
 	return discovery_kit_commons.ApplyAttributeExcludes(targets, config.Config.DiscoveryAttributesExcludesLoadBalancer), nil

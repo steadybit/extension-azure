@@ -38,11 +38,12 @@ func NewNsgDiscovery() discovery_kit_sdk.TargetDiscovery {
 
 func (a *nsgDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDNetworkSG,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Network security group", Other: "Network security groups"},
-		Category: new("Cloud"),
+		Id:         TargetIDNetworkSG,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure network security group", Other: "Azure network security groups"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Network security group", Other: "Network security groups"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

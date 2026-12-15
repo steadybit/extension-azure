@@ -49,11 +49,12 @@ func (d *namespaceDiscovery) Describe() discovery_kit_api.DiscoveryDescription {
 
 func (d *namespaceDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDNamespace,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Service Bus namespace", Other: "Azure Service Bus namespaces"},
-		Category: new("Cloud"),
+		Id:         TargetIDNamespace,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure Service Bus namespace", Other: "Azure Service Bus namespaces"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Service Bus namespace", Other: "Service Bus namespaces"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

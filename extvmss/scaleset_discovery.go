@@ -45,11 +45,12 @@ func (d *scaleSetDiscovery) Describe() discovery_kit_api.DiscoveryDescription {
 
 func (d *scaleSetDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDScaleSet,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure virtual machine scale set", Other: "Azure virtual machine scale sets"},
-		Category: new("Cloud"),
+		Id:         TargetIDScaleSet,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure virtual machine scale set", Other: "Azure virtual machine scale sets"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Virtual machine scale set", Other: "Virtual machine scale sets"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

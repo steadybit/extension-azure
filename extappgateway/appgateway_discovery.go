@@ -50,11 +50,12 @@ func (d *appGatewayDiscovery) Describe() discovery_kit_api.DiscoveryDescription 
 
 func (d *appGatewayDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDAppGateway,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Application Gateway", Other: "Azure Application Gateways"},
-		Category: new("Cloud"),
+		Id:         TargetIDAppGateway,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure application gateway", Other: "Azure application gateways"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Application gateway", Other: "Application gateways"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},
@@ -70,23 +71,23 @@ func (d *appGatewayDiscovery) DescribeTarget() discovery_kit_api.TargetDescripti
 
 func (d *appGatewayDiscovery) DescribeAttributes() []discovery_kit_api.AttributeDescription {
 	return []discovery_kit_api.AttributeDescription{
-		{Attribute: "azure.application-gateway.name", Label: discovery_kit_api.PluralLabel{One: "Application Gateway name", Other: "Application Gateway names"}},
-		{Attribute: "azure.application-gateway.sku-name", Label: discovery_kit_api.PluralLabel{One: "Application Gateway SKU name", Other: "Application Gateway SKU names"}},
-		{Attribute: "azure.application-gateway.sku-tier", Label: discovery_kit_api.PluralLabel{One: "Application Gateway SKU tier", Other: "Application Gateway SKU tiers"}},
-		{Attribute: "azure.application-gateway.sku-capacity", Label: discovery_kit_api.PluralLabel{One: "Application Gateway SKU capacity", Other: "Application Gateway SKU capacities"}},
-		{Attribute: "azure.application-gateway.autoscale.min-capacity", Label: discovery_kit_api.PluralLabel{One: "Application Gateway autoscale min capacity", Other: "Application Gateway autoscale min capacities"}},
-		{Attribute: "azure.application-gateway.autoscale.max-capacity", Label: discovery_kit_api.PluralLabel{One: "Application Gateway autoscale max capacity", Other: "Application Gateway autoscale max capacities"}},
-		{Attribute: "azure.application-gateway.zones", Label: discovery_kit_api.PluralLabel{One: "Application Gateway zone", Other: "Application Gateway zones"}},
-		{Attribute: "azure.application-gateway.frontend.public-exposed", Label: discovery_kit_api.PluralLabel{One: "Application Gateway public frontend", Other: "Application Gateway public frontend"}},
-		{Attribute: "azure.application-gateway.http2-enabled", Label: discovery_kit_api.PluralLabel{One: "Application Gateway HTTP/2", Other: "Application Gateway HTTP/2"}},
-		{Attribute: "azure.application-gateway.waf-enabled", Label: discovery_kit_api.PluralLabel{One: "Application Gateway WAF enabled", Other: "Application Gateway WAF enabled"}},
-		{Attribute: "azure.application-gateway.waf.firewall-mode", Label: discovery_kit_api.PluralLabel{One: "Application Gateway WAF mode", Other: "Application Gateway WAF modes"}},
-		{Attribute: "azure.application-gateway.waf.rule-set-type", Label: discovery_kit_api.PluralLabel{One: "Application Gateway WAF rule set type", Other: "Application Gateway WAF rule set types"}},
-		{Attribute: "azure.application-gateway.waf.rule-set-version", Label: discovery_kit_api.PluralLabel{One: "Application Gateway WAF rule set version", Other: "Application Gateway WAF rule set versions"}},
-		{Attribute: "azure.application-gateway.listener-count", Label: discovery_kit_api.PluralLabel{One: "Application Gateway listener count", Other: "Application Gateway listener counts"}},
-		{Attribute: "azure.application-gateway.backend-pool-count", Label: discovery_kit_api.PluralLabel{One: "Application Gateway backend pool count", Other: "Application Gateway backend pool counts"}},
-		{Attribute: "azure.application-gateway.routing-rule-count", Label: discovery_kit_api.PluralLabel{One: "Application Gateway routing rule count", Other: "Application Gateway routing rule counts"}},
-		{Attribute: "azure.application-gateway.provisioning-state", Label: discovery_kit_api.PluralLabel{One: "Application Gateway provisioning state", Other: "Application Gateway provisioning states"}},
+		{Attribute: "azure.application-gateway.name", Label: discovery_kit_api.PluralLabel{One: "Application gateway name", Other: "Application gateway names"}},
+		{Attribute: "azure.application-gateway.sku-name", Label: discovery_kit_api.PluralLabel{One: "Application gateway SKU name", Other: "Application gateway SKU names"}},
+		{Attribute: "azure.application-gateway.sku-tier", Label: discovery_kit_api.PluralLabel{One: "Application gateway SKU tier", Other: "Application gateway SKU tiers"}},
+		{Attribute: "azure.application-gateway.sku-capacity", Label: discovery_kit_api.PluralLabel{One: "Application gateway SKU capacity", Other: "Application gateway SKU capacities"}},
+		{Attribute: "azure.application-gateway.autoscale.min-capacity", Label: discovery_kit_api.PluralLabel{One: "Application gateway autoscale min capacity", Other: "Application gateway autoscale min capacities"}},
+		{Attribute: "azure.application-gateway.autoscale.max-capacity", Label: discovery_kit_api.PluralLabel{One: "Application gateway autoscale max capacity", Other: "Application gateway autoscale max capacities"}},
+		{Attribute: "azure.application-gateway.zones", Label: discovery_kit_api.PluralLabel{One: "Application gateway zone", Other: "Application gateway zones"}},
+		{Attribute: "azure.application-gateway.frontend.public-exposed", Label: discovery_kit_api.PluralLabel{One: "Application gateway public frontend", Other: "Application gateway public frontend"}},
+		{Attribute: "azure.application-gateway.http2-enabled", Label: discovery_kit_api.PluralLabel{One: "Application gateway HTTP/2", Other: "Application gateway HTTP/2"}},
+		{Attribute: "azure.application-gateway.waf-enabled", Label: discovery_kit_api.PluralLabel{One: "Application gateway WAF enabled", Other: "Application gateway WAF enabled"}},
+		{Attribute: "azure.application-gateway.waf.firewall-mode", Label: discovery_kit_api.PluralLabel{One: "Application gateway WAF mode", Other: "Application gateway WAF modes"}},
+		{Attribute: "azure.application-gateway.waf.rule-set-type", Label: discovery_kit_api.PluralLabel{One: "Application gateway WAF rule set type", Other: "Application gateway WAF rule set types"}},
+		{Attribute: "azure.application-gateway.waf.rule-set-version", Label: discovery_kit_api.PluralLabel{One: "Application gateway WAF rule set version", Other: "Application gateway WAF rule set versions"}},
+		{Attribute: "azure.application-gateway.listener-count", Label: discovery_kit_api.PluralLabel{One: "Application gateway listener count", Other: "Application gateway listener counts"}},
+		{Attribute: "azure.application-gateway.backend-pool-count", Label: discovery_kit_api.PluralLabel{One: "Application gateway backend pool count", Other: "Application gateway backend pool counts"}},
+		{Attribute: "azure.application-gateway.routing-rule-count", Label: discovery_kit_api.PluralLabel{One: "Application gateway routing rule count", Other: "Application gateway routing rule counts"}},
+		{Attribute: "azure.application-gateway.provisioning-state", Label: discovery_kit_api.PluralLabel{One: "Application gateway provisioning state", Other: "Application gateway provisioning states"}},
 	}
 }
 
@@ -103,7 +104,7 @@ func getAllAppGateways(ctx context.Context, client common.ArmResourceGraphApi) (
 		"Resources | where type =~ 'Microsoft.Network/applicationGateways' | project id, name, type, resourceGroup, location, tags, properties, zones, subscriptionId",
 		toAppGatewayTarget)
 	if err != nil {
-		log.Error().Err(err).Msg("failed to get Application Gateway results")
+		log.Error().Err(err).Msg("failed to get application gateway results")
 		return nil, err
 	}
 	return discovery_kit_commons.ApplyAttributeExcludes(targets, config.Config.DiscoveryAttributesExcludesApplicationGateway), nil

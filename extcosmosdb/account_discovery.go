@@ -50,11 +50,12 @@ func (d *accountDiscovery) Describe() discovery_kit_api.DiscoveryDescription {
 
 func (d *accountDiscovery) DescribeTarget() discovery_kit_api.TargetDescription {
 	return discovery_kit_api.TargetDescription{
-		Id:       TargetIDCosmosDbAccount,
-		Version:  extbuild.GetSemverVersionStringOrUnknown(),
-		Icon:     new(targetIcon),
-		Label:    discovery_kit_api.PluralLabel{One: "Azure Cosmos DB", Other: "Azure Cosmos DBs"},
-		Category: new("Cloud"),
+		Id:         TargetIDCosmosDbAccount,
+		Version:    extbuild.GetSemverVersionStringOrUnknown(),
+		Icon:       new(targetIcon),
+		Label:      discovery_kit_api.PluralLabel{One: "Azure Cosmos DB", Other: "Azure Cosmos DBs"},
+		ShortLabel: &discovery_kit_api.PluralLabel{One: "Cosmos DB", Other: "Cosmos DBs"},
+		Category:   new("Cloud (Azure)"),
 		Table: discovery_kit_api.Table{
 			Columns: []discovery_kit_api.Column{
 				{Attribute: "steadybit.label"},

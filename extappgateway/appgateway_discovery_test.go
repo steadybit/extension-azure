@@ -41,7 +41,7 @@ func TestAppGatewayDescribe(t *testing.T) {
 func TestAppGatewayDescribeTarget(t *testing.T) {
 	td := (&appGatewayDiscovery{}).DescribeTarget()
 	assert.Equal(t, TargetIDAppGateway, td.Id)
-	assert.Contains(t, td.Label.One, "Application Gateway")
+	assert.Contains(t, td.Label.One, "application gateway")
 }
 
 func TestAppGatewayDescribeAttributes(t *testing.T) {
