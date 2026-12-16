@@ -306,6 +306,49 @@ func TestStop_TimeLimitAppliesToWaitingOnly(t *testing.T) {
 	client.AssertExpectations(t)
 }
 
+func TestStop_BudgetUsedUpWhileSendingTheUpdates(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("Get", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything).
+		After(30*time.Millisecond).
+		Return(&armnetwork.SubnetsClientGetResponse{Subnet: armnetwork.Subnet{Properties: &armnetwork.SubnetPropertiesFormat{}}}, nil)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything, "").Return(running(1, ""), nil)
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+	a.stopTimeout = 20 * time.Millisecond
+
+	state := startedState(nil)
+	_, err := a.Stop(context.Background(), &state)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Failed to re-associate NAT gateway "ngw-1" with subnet(s) "vnet-1/snet-a", "vnet-1/snet-b" within 20ms`)
+	assert.Contains(t, err.Error(), "the time was up before the updates of all subnets were sent")
+	// the second subnet is not requested any more
+	client.AssertNotCalled(t, "Get", mock.Anything, "rg-1", "vnet-1", "snet-b", mock.Anything)
+	client.AssertExpectations(t)
+}
+
+func TestStop_BudgetCountsFromTheStartOfStop(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("Get", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything).
+		After(300*time.Millisecond).
+		Return(&armnetwork.SubnetsClientGetResponse{Subnet: armnetwork.Subnet{Properties: &armnetwork.SubnetPropertiesFormat{}}}, nil)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything, "").Return(running(1_000_000, ""), nil)
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+	a.stopTimeout = 400 * time.Millisecond
+
+	state := startedState(nil)
+	state.SubnetRefs = []string{subnetIDFor("snet-a")}
+	started := time.Now()
+	_, err := a.Stop(context.Background(), &state)
+	elapsed := time.Since(started)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "the re-association is still running in Azure")
+	// the waiting only gets what the request left of the budget: about 400ms in total, not 300ms + another
+	// full 400ms. The bound leaves room for a slow CI runner.
+	assert.Less(t, elapsed, 600*time.Millisecond)
+}
+
 func TestStop_ReadErrorsAreToleratedTwice(t *testing.T) {
 	client := reassociatingClient(map[string]*runtime.Poller[subnetUpdateResponse]{
 		"snet-a": pollertest.Flaky[subnetUpdateResponse](2, 1, "timeout"),

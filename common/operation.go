@@ -151,7 +151,7 @@ func OperationStatus(ctx context.Context, state *OperationState, operation Follo
 	if state.OperationDone || state.ResumeToken == "" {
 		return &action_kit_api.StatusResult{Completed: true}, nil
 	}
-	done, err := pollFollowedOperation(ctx, state, operation)
+	done, err := pollFollowedOperation(ctx, state, operation, true)
 	if !done {
 		if err != nil {
 			return nil, err
@@ -166,12 +166,14 @@ func OperationStatus(ctx context.Context, state *OperationState, operation Follo
 
 // StopOperation undoes nothing: what the operation changed stays changed. If the step is stopped before the
 // operation is done, it reports that the operation goes on in Azure; an operation that finished meanwhile is
-// reported like in OperationStatus.
+// reported like in OperationStatus. A failed read of the operation's state is returned as an error, so the agent
+// retries the stop: a stop has no next call that could read it again, and a failed operation would otherwise
+// never be reported.
 func StopOperation(ctx context.Context, state *OperationState, operation FollowedOperation) (*action_kit_api.StopResult, error) {
 	if state.OperationDone || state.ResumeToken == "" {
 		return nil, nil
 	}
-	done, err := pollFollowedOperation(ctx, state, operation)
+	done, err := pollFollowedOperation(ctx, state, operation, false)
 	if !done {
 		if err != nil {
 			return nil, err
@@ -189,15 +191,16 @@ func StopOperation(ctx context.Context, state *OperationState, operation Followe
 	return &action_kit_api.StopResult{Messages: infoMessage(operation.Completed)}, nil
 }
 
-// pollFollowedOperation resumes the operation from the state and polls it once. Errors are returned as extension errors.
-func pollFollowedOperation(ctx context.Context, state *OperationState, operation FollowedOperation) (done bool, err error) {
+// pollFollowedOperation resumes the operation from the state and polls it once. Errors are returned as extension
+// errors. With tolerateReadErrors, a failed read below MaxConsecutiveReadErrors in a row is taken as still running.
+func pollFollowedOperation(ctx context.Context, state *OperationState, operation FollowedOperation, tolerateReadErrors bool) (done bool, err error) {
 	op, err := operation.Begin(ctx, state.ResumeToken)
 	if err != nil {
 		return false, extension_kit.ToError(fmt.Sprintf("Failed to resume following the %s", operation.Name), err)
 	}
 	done, err = PollOnce(ctx, op)
 	if !done && err != nil {
-		if TolerateReadError(&state.ReadErrors, operation.Name, err) {
+		if tolerateReadErrors && TolerateReadError(&state.ReadErrors, operation.Name, err) {
 			return false, nil
 		}
 		return false, extension_kit.ToError(fmt.Sprintf("Failed to read the state of the %s", operation.Name), err)

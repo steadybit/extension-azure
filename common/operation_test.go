@@ -190,23 +190,18 @@ func TestOperationStatus_failureIsNotTolerated(t *testing.T) {
 	assert.Equal(t, 0, state.ReadErrors)
 }
 
-func TestStopOperation_readErrorIsTreatedAsStillRunning(t *testing.T) {
+func TestStopOperation_readErrorIsAnError(t *testing.T) {
+	// A stop has no next call: a read error is returned, so the agent retries the stop, even on the first failure.
 	var tokens []string
 	state := OperationState{ResumeToken: "token-1"}
 	result, err := StopOperation(context.Background(), &state, scriptedOperation(nil, pollertest.Unreadable[testResponse]("timeout"), nil, &tokens))
 
-	require.NoError(t, err)
-	assert.Equal(t, []string{`warn: Restart of virtual machine "vm-1" is still running in Azure and can't be cancelled.`}, messageTexts(result.Messages))
-	assert.Equal(t, 1, state.ReadErrors)
-}
-
-func TestStopOperation_thirdReadErrorIsReported(t *testing.T) {
-	var tokens []string
-	state := OperationState{ResumeToken: "token-1", ReadErrors: MaxConsecutiveReadErrors - 1}
-	_, err := StopOperation(context.Background(), &state, scriptedOperation(nil, pollertest.Unreadable[testResponse]("timeout"), nil, &tokens))
-
 	require.Error(t, err)
+	assert.Nil(t, result)
 	assert.Contains(t, err.Error(), `Failed to read the state of the restart of virtual machine "vm-1"`)
+	assert.Contains(t, err.Error(), "timeout")
+	assert.False(t, state.OperationDone)
+	assert.Equal(t, "token-1", state.ResumeToken)
 }
 
 func TestOperationStatus_alreadyDone(t *testing.T) {
