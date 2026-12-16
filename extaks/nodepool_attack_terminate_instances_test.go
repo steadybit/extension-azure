@@ -12,6 +12,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/containerservice/armcontainerservice/v6"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
+	"github.com/steadybit/extension-azure/common/pollertest"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -44,7 +45,7 @@ type agentPoolsApiMock struct {
 }
 
 func (m *agentPoolsApiMock) BeginDeleteMachines(ctx context.Context, resourceGroupName string, resourceName string, agentPoolName string, machines armcontainerservice.AgentPoolDeleteMachinesParameter, options *armcontainerservice.AgentPoolsClientBeginDeleteMachinesOptions) (*runtime.Poller[armcontainerservice.AgentPoolsClientDeleteMachinesResponse], error) {
-	args := m.Called(ctx, resourceGroupName, resourceName, agentPoolName, machines, options)
+	args := m.Called(ctx, resourceGroupName, resourceName, agentPoolName, machines, options.ResumeToken)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
@@ -179,6 +180,27 @@ func TestPrepare_AllowsDeleteAllOfUserPool(t *testing.T) {
 	assert.Equal(t, []string{"user-node"}, state.MachineNames)
 }
 
+func runningState() NodePoolTerminateInstancesState {
+	return NodePoolTerminateInstancesState{
+		SubscriptionId:    "sub-1",
+		ResourceGroupName: "rg-1",
+		ClusterName:       "cluster-1",
+		NodePoolName:      "pool-1",
+		MachineNames:      []string{"a", "b"},
+	}
+}
+
+func messageTexts(m *action_kit_api.Messages) []string {
+	if m == nil {
+		return nil
+	}
+	texts := make([]string, 0, len(*m))
+	for _, msg := range *m {
+		texts = append(texts, string(*msg.Level)+": "+msg.Message)
+	}
+	return texts
+}
+
 func TestStart_DelegatesToBeginDeleteMachines(t *testing.T) {
 	agentPools := new(agentPoolsApiMock)
 	agentPools.On("BeginDeleteMachines", mock.Anything, "rg-1", "cluster-1", "pool-1",
@@ -188,20 +210,85 @@ func TestStart_DelegatesToBeginDeleteMachines(t *testing.T) {
 			}
 			got := []string{*p.MachineNames[0], *p.MachineNames[1]}
 			return got[0] == "a" && got[1] == "b"
-		}), mock.Anything).
-		Return(nil, nil) // Poller can be nil; the attack only checks err.
+		}), "").
+		Return(pollertest.Running[armcontainerservice.AgentPoolsClientDeleteMachinesResponse](1, ""), nil)
 	a := newAttack(new(machinesApiMock), agentPools)
 
-	state := NodePoolTerminateInstancesState{
-		SubscriptionId:    "sub-1",
-		ResourceGroupName: "rg-1",
-		ClusterName:       "cluster-1",
-		NodePoolName:      "pool-1",
-		MachineNames:      []string{"a", "b"},
-	}
-	_, err := a.Start(context.Background(), &state)
+	state := runningState()
+	result, err := a.Start(context.Background(), &state)
 	require.NoError(t, err)
+	assert.Equal(t, []string{`info: Deletion of machine(s) "a", "b" in AKS node pool "cluster-1/pool-1" requested; waiting for Azure to complete it.`}, messageTexts(result.Messages))
+	assert.NotEmpty(t, state.ResumeToken)
 	agentPools.AssertExpectations(t)
+}
+
+func TestStatus_Running(t *testing.T) {
+	agentPools := new(agentPoolsApiMock)
+	agentPools.On("BeginDeleteMachines", mock.Anything, "rg-1", "cluster-1", "pool-1", mock.Anything, "token-1").
+		Return(pollertest.Running[armcontainerservice.AgentPoolsClientDeleteMachinesResponse](2, ""), nil)
+	a := newAttack(new(machinesApiMock), agentPools)
+	state := runningState()
+	state.ResumeToken = "token-1"
+
+	result, err := a.Status(context.Background(), &state)
+	require.NoError(t, err)
+	assert.False(t, result.Completed)
+	assert.Nil(t, result.Messages)
+	agentPools.AssertExpectations(t)
+}
+
+func TestStatus_DoneOk(t *testing.T) {
+	agentPools := new(agentPoolsApiMock)
+	agentPools.On("BeginDeleteMachines", mock.Anything, "rg-1", "cluster-1", "pool-1", mock.Anything, "token-1").
+		Return(pollertest.Running[armcontainerservice.AgentPoolsClientDeleteMachinesResponse](1, ""), nil)
+	a := newAttack(new(machinesApiMock), agentPools)
+	state := runningState()
+	state.ResumeToken = "token-1"
+
+	result, err := a.Status(context.Background(), &state)
+	require.NoError(t, err)
+	assert.True(t, result.Completed)
+	assert.Equal(t, []string{`info: Machine(s) "a", "b" in AKS node pool "cluster-1/pool-1" deleted.`}, messageTexts(result.Messages))
+	assert.True(t, state.OperationDone)
+}
+
+func TestStatus_DoneFailed(t *testing.T) {
+	agentPools := new(agentPoolsApiMock)
+	agentPools.On("BeginDeleteMachines", mock.Anything, "rg-1", "cluster-1", "pool-1", mock.Anything, "token-1").
+		Return(pollertest.Running[armcontainerservice.AgentPoolsClientDeleteMachinesResponse](1, "OperationNotAllowed"), nil)
+	a := newAttack(new(machinesApiMock), agentPools)
+	state := runningState()
+	state.ResumeToken = "token-1"
+
+	_, err := a.Status(context.Background(), &state)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Failed to delete machines in AKS node pool "cluster-1/pool-1"`)
+	assert.Contains(t, err.Error(), "OperationNotAllowed")
+}
+
+func TestStop_UndoesNothingWhenDone(t *testing.T) {
+	agentPools := new(agentPoolsApiMock)
+	a := newAttack(new(machinesApiMock), agentPools)
+	state := runningState()
+	state.OperationDone = true
+
+	result, err := a.Stop(context.Background(), &state)
+	require.NoError(t, err)
+	assert.Nil(t, result)
+	agentPools.AssertNotCalled(t, "BeginDeleteMachines", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+}
+
+func TestStop_WhileRunning(t *testing.T) {
+	agentPools := new(agentPoolsApiMock)
+	agentPools.On("BeginDeleteMachines", mock.Anything, "rg-1", "cluster-1", "pool-1", mock.Anything, "token-1").
+		Return(pollertest.Running[armcontainerservice.AgentPoolsClientDeleteMachinesResponse](2, ""), nil)
+	a := newAttack(new(machinesApiMock), agentPools)
+	state := runningState()
+	state.ResumeToken = "token-1"
+
+	result, err := a.Stop(context.Background(), &state)
+	require.NoError(t, err)
+	assert.Equal(t, []string{`warn: Deletion of machine(s) "a", "b" in AKS node pool "cluster-1/pool-1" is still running in Azure and can't be cancelled.`}, messageTexts(result.Messages))
 }
 
 func TestStart_PropagatesError(t *testing.T) {

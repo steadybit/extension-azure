@@ -8,10 +8,12 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/network/armnetwork"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
+	"github.com/steadybit/extension-azure/common/pollertest"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -33,7 +35,11 @@ func (m *subnetsApiMock) Get(ctx context.Context, resourceGroupName string, virt
 }
 
 func (m *subnetsApiMock) BeginCreateOrUpdate(ctx context.Context, resourceGroupName string, virtualNetworkName string, subnetName string, subnetParameters armnetwork.Subnet, options *armnetwork.SubnetsClientBeginCreateOrUpdateOptions) (*runtime.Poller[armnetwork.SubnetsClientCreateOrUpdateResponse], error) {
-	args := m.Called(ctx, resourceGroupName, virtualNetworkName, subnetName, subnetParameters, options)
+	resumeToken := ""
+	if options != nil {
+		resumeToken = options.ResumeToken
+	}
+	args := m.Called(ctx, resourceGroupName, virtualNetworkName, subnetName, subnetParameters, resumeToken)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
@@ -77,6 +83,38 @@ func subnetRespWithNatGateway(natGwID string) *armnetwork.SubnetsClientGetRespon
 	}
 }
 
+type subnetUpdateResponse = armnetwork.SubnetsClientCreateOrUpdateResponse
+
+func running(pollsUntilDone int, errorMessage string) *runtime.Poller[subnetUpdateResponse] {
+	return pollertest.Running[subnetUpdateResponse](pollsUntilDone, errorMessage)
+}
+
+func done(errorMessage string) *runtime.Poller[subnetUpdateResponse] {
+	return pollertest.Done[subnetUpdateResponse](errorMessage)
+}
+
+func messageTexts(m *action_kit_api.Messages) []string {
+	if m == nil {
+		return nil
+	}
+	texts := make([]string, 0, len(*m))
+	for _, msg := range *m {
+		texts = append(texts, string(*msg.Level)+": "+msg.Message)
+	}
+	return texts
+}
+
+func startedState(pending map[string]string) NatGatewayDisassociateState {
+	return NatGatewayDisassociateState{
+		SubscriptionId:         "sub-1",
+		ResourceGroupName:      "rg-1",
+		NatGatewayName:         "ngw-1",
+		NatGatewayId:           "/subscriptions/sub-1/resourceGroups/rg-1/providers/Microsoft.Network/natGateways/ngw-1",
+		SubnetRefs:             []string{subnetIDFor("snet-a"), subnetIDFor("snet-b")},
+		PendingDisassociations: pending,
+	}
+}
+
 // --- tests ---
 
 func TestPrepare_HappyPath_CapturesSubnetRefs(t *testing.T) {
@@ -111,7 +149,7 @@ func TestStart_DisassociatesEachSubnet(t *testing.T) {
 	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a",
 		mock.MatchedBy(func(s armnetwork.Subnet) bool {
 			return s.Properties != nil && s.Properties.NatGateway == nil
-		}), mock.Anything).Return(nil, nil)
+		}), "").Return(running(1, ""), nil)
 
 	a := newAttack(client)
 	state := NatGatewayDisassociateState{
@@ -120,9 +158,132 @@ func TestStart_DisassociatesEachSubnet(t *testing.T) {
 		NatGatewayName:    "ngw-1",
 		SubnetRefs:        []string{subnetIDFor("snet-a")},
 	}
-	_, err := a.Start(context.Background(), &state)
+	result, err := a.Start(context.Background(), &state)
 	require.NoError(t, err)
+	assert.Equal(t, []string{`info: Removal of NAT gateway "ngw-1" from subnet(s) "vnet-1/snet-a" requested; waiting for Azure to complete it.`}, messageTexts(result.Messages))
+	assert.NotEmpty(t, state.PendingDisassociations[subnetIDFor("snet-a")])
+	assert.False(t, state.DisassociationReported)
 	client.AssertExpectations(t)
+}
+
+func TestStart_DoneRightAway(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("Get", mock.Anything, "rg-1", "vnet-1", mock.Anything, mock.Anything).
+		Return(subnetRespWithNatGateway("ngw-id"), nil)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", mock.Anything, mock.Anything, "").Return(done(""), nil)
+
+	state := startedState(nil)
+	result, err := newAttack(client).Start(context.Background(), &state)
+	require.NoError(t, err)
+	assert.Equal(t, []string{`info: NAT gateway "ngw-1" removed from subnet(s) "vnet-1/snet-a", "vnet-1/snet-b".`}, messageTexts(result.Messages))
+	assert.Empty(t, state.PendingDisassociations)
+	assert.True(t, state.DisassociationReported)
+}
+
+func TestStart_FailedRightAway(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("Get", mock.Anything, "rg-1", "vnet-1", mock.Anything, mock.Anything).
+		Return(subnetRespWithNatGateway("ngw-id"), nil)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", mock.Anything, mock.Anything, "").Return(done("InUseSubnetCannotBeUpdated"), nil)
+
+	state := startedState(nil)
+	_, err := newAttack(client).Start(context.Background(), &state)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Failed to disassociate NAT gateway "ngw-1" from subnet "vnet-1/snet-a"`)
+	assert.Contains(t, err.Error(), "InUseSubnetCannotBeUpdated")
+}
+
+func TestStatus_Running(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything, "token-a").Return(running(2, ""), nil)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-b", mock.Anything, "token-b").Return(running(1, ""), nil)
+
+	state := startedState(map[string]string{subnetIDFor("snet-a"): "token-a", subnetIDFor("snet-b"): "token-b"})
+	result, err := newAttack(client).Status(context.Background(), &state)
+	require.NoError(t, err)
+	assert.False(t, result.Completed)
+	assert.Nil(t, result.Messages)
+	assert.Equal(t, map[string]string{subnetIDFor("snet-a"): "token-a"}, state.PendingDisassociations)
+	assert.False(t, state.DisassociationReported)
+	client.AssertExpectations(t)
+}
+
+func TestStatus_DoneOkIsReportedOnce(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything, "token-a").Return(running(1, ""), nil).Once()
+
+	state := startedState(map[string]string{subnetIDFor("snet-a"): "token-a"})
+	a := newAttack(client)
+	result, err := a.Status(context.Background(), &state)
+	require.NoError(t, err)
+	assert.False(t, result.Completed)
+	assert.Equal(t, []string{`info: NAT gateway "ngw-1" removed from subnet(s) "vnet-1/snet-a", "vnet-1/snet-b".`}, messageTexts(result.Messages))
+	assert.True(t, state.DisassociationReported)
+
+	result, err = a.Status(context.Background(), &state)
+	require.NoError(t, err)
+	assert.False(t, result.Completed)
+	assert.Nil(t, result.Messages)
+	client.AssertExpectations(t)
+}
+
+func TestStatus_DoneFailed(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything, "token-a").Return(running(1, "Canceled"), nil)
+
+	state := startedState(map[string]string{subnetIDFor("snet-a"): "token-a"})
+	_, err := newAttack(client).Status(context.Background(), &state)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Failed to disassociate NAT gateway "ngw-1" from subnet "vnet-1/snet-a"`)
+	assert.Contains(t, err.Error(), "Canceled")
+}
+
+func reassociatingClient(pollers map[string]*runtime.Poller[subnetUpdateResponse]) *subnetsApiMock {
+	client := new(subnetsApiMock)
+	client.On("Get", mock.Anything, "rg-1", "vnet-1", mock.Anything, mock.Anything).
+		Return(&armnetwork.SubnetsClientGetResponse{Subnet: armnetwork.Subnet{Properties: &armnetwork.SubnetPropertiesFormat{}}}, nil)
+	for subnet, p := range pollers {
+		client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", subnet, mock.Anything, "").Return(p, nil)
+	}
+	return client
+}
+
+func TestStop_WaitsForTheReassociation(t *testing.T) {
+	client := reassociatingClient(map[string]*runtime.Poller[subnetUpdateResponse]{"snet-a": running(2, ""), "snet-b": running(1, "")})
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+
+	state := startedState(nil)
+	result, err := a.Stop(context.Background(), &state)
+	require.NoError(t, err)
+	assert.Equal(t, []string{`info: NAT gateway "ngw-1" re-associated with subnet(s) "vnet-1/snet-b", "vnet-1/snet-a".`}, messageTexts(result.Messages))
+}
+
+func TestStop_ReassociationFailed(t *testing.T) {
+	client := reassociatingClient(map[string]*runtime.Poller[subnetUpdateResponse]{"snet-a": running(1, "AnotherOperationInProgress"), "snet-b": running(1, "")})
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+
+	state := startedState(nil)
+	_, err := a.Stop(context.Background(), &state)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Failed to re-associate NAT gateway "ngw-1" with subnet "vnet-1/snet-a"`)
+	assert.Contains(t, err.Error(), "AnotherOperationInProgress")
+}
+
+func TestStop_StillRunningAtTheTimeLimit(t *testing.T) {
+	client := reassociatingClient(map[string]*runtime.Poller[subnetUpdateResponse]{"snet-a": running(1_000_000, ""), "snet-b": running(1, "")})
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+	a.stopTimeout = 50 * time.Millisecond
+
+	state := startedState(nil)
+	result, err := a.Stop(context.Background(), &state)
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		`info: NAT gateway "ngw-1" re-associated with subnet(s) "vnet-1/snet-b".`,
+		`warn: Re-association of NAT gateway "ngw-1" with subnet(s) "vnet-1/snet-a" is still running in Azure.`,
+	}, messageTexts(result.Messages))
 }
 
 func TestStop_ReassociatesEachSubnet(t *testing.T) {
@@ -137,7 +298,7 @@ func TestStop_ReassociatesEachSubnet(t *testing.T) {
 				s.Properties.NatGateway != nil &&
 				s.Properties.NatGateway.ID != nil &&
 				*s.Properties.NatGateway.ID == wantNgID
-		}), mock.Anything).Return(nil, nil)
+		}), "").Return(done(""), nil)
 
 	a := newAttack(client)
 	state := NatGatewayDisassociateState{
@@ -173,8 +334,8 @@ func TestStart_SkipsUnparseableSubnetRefs(t *testing.T) {
 	client := new(subnetsApiMock)
 	client.On("Get", mock.Anything, "rg-1", "vnet-1", "snet-valid", mock.Anything).
 		Return(subnetRespWithNatGateway("ngw-id"), nil)
-	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-valid", mock.Anything, mock.Anything).
-		Return(nil, nil)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-valid", mock.Anything, "").
+		Return(running(1, ""), nil)
 
 	a := newAttack(client)
 	state := NatGatewayDisassociateState{

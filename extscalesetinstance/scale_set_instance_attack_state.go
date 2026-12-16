@@ -20,8 +20,9 @@ type scaleSetInstanceAction struct {
 	clientProvider func(account string) (scaleSetInstanceChangeApi, error)
 }
 
-// Make sure lambdaAction implements all required interfaces
-var _ action_kit_sdk.Action[ScaleSetInstanceChangeState] = (*scaleSetInstanceAction)(nil)
+// Make sure scaleSetInstanceAction implements all required interfaces
+var _ action_kit_sdk.ActionWithStatus[ScaleSetInstanceChangeState] = (*scaleSetInstanceAction)(nil)
+var _ action_kit_sdk.ActionWithStop[ScaleSetInstanceChangeState] = (*scaleSetInstanceAction)(nil)
 
 type ScaleSetInstanceChangeState struct {
 	SubscriptionId    string
@@ -29,6 +30,8 @@ type ScaleSetInstanceChangeState struct {
 	InstanceID        string
 	ResourceGroupName string
 	Action            string
+	// OperationState follows the state change in Azure until it is done.
+	common.OperationState
 }
 
 type scaleSetInstanceChangeApi interface {
@@ -75,7 +78,7 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 		}),
 		Technology:  new("Azure"),
 		Category:    new("Virtual Machines"),
-		TimeControl: action_kit_api.TimeControlInstantaneous,
+		TimeControl: action_kit_api.TimeControlInternal,
 		Kind:        action_kit_api.Attack,
 		Parameters: []action_kit_api.ActionParameter{
 			{
@@ -103,6 +106,9 @@ func (e *scaleSetInstanceAction) Describe() action_kit_api.ActionDescription {
 					},
 				}),
 			},
+		},
+		Status: &action_kit_api.MutatingEndpointReferenceWithCallInterval{
+			CallInterval: new("5s"),
 		},
 	}
 }
@@ -141,29 +147,74 @@ func (e *scaleSetInstanceAction) Prepare(_ context.Context, state *ScaleSetInsta
 	return nil, nil
 }
 
+// Start requests the state change from Azure. Status follows it until Azure has completed it.
 func (e *scaleSetInstanceAction) Start(ctx context.Context, state *ScaleSetInstanceChangeState) (*action_kit_api.StartResult, error) {
+	operation, err := e.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.StartOperation(ctx, &state.OperationState, operation)
+}
+
+func (e *scaleSetInstanceAction) Status(ctx context.Context, state *ScaleSetInstanceChangeState) (*action_kit_api.StatusResult, error) {
+	operation, err := e.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.OperationStatus(ctx, &state.OperationState, operation)
+}
+
+// Stop undoes nothing: a powered-off instance stays off, a deleted one stays deleted.
+func (e *scaleSetInstanceAction) Stop(ctx context.Context, state *ScaleSetInstanceChangeState) (*action_kit_api.StopResult, error) {
+	if state.OperationDone || state.ResumeToken == "" {
+		return nil, nil
+	}
+	operation, err := e.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.StopOperation(ctx, &state.OperationState, operation)
+}
+
+type instanceOperationTexts struct {
+	noun, verb, past string
+}
+
+var instanceOperations = map[string]instanceOperationTexts{
+	"restart":    {noun: "restart", verb: "restart", past: "restarted"},
+	"power-off":  {noun: "power-off", verb: "power off", past: "powered off"},
+	"delete":     {noun: "deletion", verb: "delete", past: "deleted"},
+	"deallocate": {noun: "deallocation", verb: "deallocate", past: "deallocated"},
+}
+
+// operation describes the state change of the action: how to begin or resume it, and how to talk about it.
+func (e *scaleSetInstanceAction) operation(state *ScaleSetInstanceChangeState) (common.FollowedOperation, error) {
+	texts, ok := instanceOperations[state.Action]
+	if !ok {
+		return common.FollowedOperation{}, extension_kit.ToError(fmt.Sprintf("Unknown state change attack \"%s\"", state.Action), nil)
+	}
 	client, err := e.clientProvider(state.SubscriptionId)
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
+		return common.FollowedOperation{}, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
 	}
-
-	if state.Action == "restart" {
-		_, err = client.BeginRestart(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
-	} else if state.Action == "power-off" {
-		_, err = client.BeginPowerOff(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
-	} else if state.Action == "delete" {
-		_, err = client.BeginDelete(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
-	} else if state.Action == "deallocate" {
-		_, err = client.BeginDeallocate(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
-	} else {
-		return nil, extension_kit.ToError(fmt.Sprintf("Unknown state change attack \"%s\"", state.Action), nil)
-	}
-
-	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack \"%s\" on scale set \"%s\" instance \"%s\"", state.Action, state.VmScaleSetName, state.InstanceID), err)
-	}
-
-	return nil, nil
+	rg, scaleSet, instance := state.ResourceGroupName, state.VmScaleSetName, state.InstanceID
+	return common.FollowedOperation{
+		Begin: func(ctx context.Context, resumeToken string) (common.Operation, error) {
+			switch state.Action {
+			case "restart":
+				return common.ToOperation(client.BeginRestart(ctx, rg, scaleSet, instance, &armcompute.VirtualMachineScaleSetVMsClientBeginRestartOptions{ResumeToken: resumeToken}))
+			case "power-off":
+				return common.ToOperation(client.BeginPowerOff(ctx, rg, scaleSet, instance, &armcompute.VirtualMachineScaleSetVMsClientBeginPowerOffOptions{ResumeToken: resumeToken}))
+			case "delete":
+				return common.ToOperation(client.BeginDelete(ctx, rg, scaleSet, instance, &armcompute.VirtualMachineScaleSetVMsClientBeginDeleteOptions{ResumeToken: resumeToken}))
+			default:
+				return common.ToOperation(client.BeginDeallocate(ctx, rg, scaleSet, instance, &armcompute.VirtualMachineScaleSetVMsClientBeginDeallocateOptions{ResumeToken: resumeToken}))
+			}
+		},
+		Name:        fmt.Sprintf("%s of instance \"%s\" of scale set \"%s\"", texts.noun, instance, scaleSet),
+		Completed:   fmt.Sprintf("Instance \"%s\" of scale set \"%s\" %s.", instance, scaleSet, texts.past),
+		FailedTitle: fmt.Sprintf("Failed to %s instance \"%s\" of scale set \"%s\"", texts.verb, instance, scaleSet),
+	}, nil
 }
 
 func defaultClientProvider(subscriptionId string) (scaleSetInstanceChangeApi, error) {

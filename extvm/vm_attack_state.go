@@ -20,14 +20,17 @@ type virtualMachineStateAction struct {
 	clientProvider func(account string) (virtualMachineStateChangeApi, error)
 }
 
-// Make sure lambdaAction implements all required interfaces
-var _ action_kit_sdk.Action[VirtualMachineStateChangeState] = (*virtualMachineStateAction)(nil)
+// Make sure virtualMachineStateAction implements all required interfaces
+var _ action_kit_sdk.ActionWithStatus[VirtualMachineStateChangeState] = (*virtualMachineStateAction)(nil)
+var _ action_kit_sdk.ActionWithStop[VirtualMachineStateChangeState] = (*virtualMachineStateAction)(nil)
 
 type VirtualMachineStateChangeState struct {
 	SubscriptionId    string
 	VmName            string
 	ResourceGroupName string
 	Action            string
+	// OperationState follows the state change in Azure until it is done.
+	common.OperationState
 }
 
 type virtualMachineStateChangeApi interface {
@@ -69,7 +72,7 @@ func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription 
 		}),
 		Technology:  new("Azure"),
 		Category:    new("Virtual Machines"),
-		TimeControl: action_kit_api.TimeControlInstantaneous,
+		TimeControl: action_kit_api.TimeControlInternal,
 		Kind:        action_kit_api.Attack,
 		Parameters: []action_kit_api.ActionParameter{
 			{
@@ -97,6 +100,9 @@ func (e *virtualMachineStateAction) Describe() action_kit_api.ActionDescription 
 					},
 				}),
 			},
+		},
+		Status: &action_kit_api.MutatingEndpointReferenceWithCallInterval{
+			CallInterval: new("5s"),
 		},
 	}
 }
@@ -129,29 +135,74 @@ func (e *virtualMachineStateAction) Prepare(_ context.Context, state *VirtualMac
 	return nil, nil
 }
 
+// Start requests the state change from Azure. Status follows it until Azure has completed it.
 func (e *virtualMachineStateAction) Start(ctx context.Context, state *VirtualMachineStateChangeState) (*action_kit_api.StartResult, error) {
+	operation, err := e.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.StartOperation(ctx, &state.OperationState, operation)
+}
+
+func (e *virtualMachineStateAction) Status(ctx context.Context, state *VirtualMachineStateChangeState) (*action_kit_api.StatusResult, error) {
+	operation, err := e.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.OperationStatus(ctx, &state.OperationState, operation)
+}
+
+// Stop undoes nothing: a powered-off virtual machine stays off, a deleted one stays deleted.
+func (e *virtualMachineStateAction) Stop(ctx context.Context, state *VirtualMachineStateChangeState) (*action_kit_api.StopResult, error) {
+	if state.OperationDone || state.ResumeToken == "" {
+		return nil, nil
+	}
+	operation, err := e.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.StopOperation(ctx, &state.OperationState, operation)
+}
+
+type vmOperationTexts struct {
+	noun, verb, past string
+}
+
+var vmOperations = map[string]vmOperationTexts{
+	"restart":    {noun: "restart", verb: "restart", past: "restarted"},
+	"power-off":  {noun: "power-off", verb: "power off", past: "powered off"},
+	"delete":     {noun: "deletion", verb: "delete", past: "deleted"},
+	"deallocate": {noun: "deallocation", verb: "deallocate", past: "deallocated"},
+}
+
+// operation describes the state change of the action: how to begin or resume it, and how to talk about it.
+func (e *virtualMachineStateAction) operation(state *VirtualMachineStateChangeState) (common.FollowedOperation, error) {
+	texts, ok := vmOperations[state.Action]
+	if !ok {
+		return common.FollowedOperation{}, extension_kit.ToError(fmt.Sprintf("Unknown state change attack \"%s\"", state.Action), nil)
+	}
 	client, err := e.clientProvider(state.SubscriptionId)
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
+		return common.FollowedOperation{}, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
 	}
-
-	if state.Action == "restart" {
-		_, err = client.BeginRestart(ctx, state.ResourceGroupName, state.VmName, nil)
-	} else if state.Action == "power-off" {
-		_, err = client.BeginPowerOff(ctx, state.ResourceGroupName, state.VmName, nil)
-	} else if state.Action == "delete" {
-		_, err = client.BeginDelete(ctx, state.ResourceGroupName, state.VmName, nil)
-	} else if state.Action == "deallocate" {
-		_, err = client.BeginDeallocate(ctx, state.ResourceGroupName, state.VmName, nil)
-	} else {
-		return nil, extension_kit.ToError(fmt.Sprintf("Unknown state change attack \"%s\"", state.Action), nil)
-	}
-
-	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack \"%s\" on VM \"%s\"", state.Action, state.VmName), err)
-	}
-
-	return nil, nil
+	rg, vm := state.ResourceGroupName, state.VmName
+	return common.FollowedOperation{
+		Begin: func(ctx context.Context, resumeToken string) (common.Operation, error) {
+			switch state.Action {
+			case "restart":
+				return common.ToOperation(client.BeginRestart(ctx, rg, vm, &armcompute.VirtualMachinesClientBeginRestartOptions{ResumeToken: resumeToken}))
+			case "power-off":
+				return common.ToOperation(client.BeginPowerOff(ctx, rg, vm, &armcompute.VirtualMachinesClientBeginPowerOffOptions{ResumeToken: resumeToken}))
+			case "delete":
+				return common.ToOperation(client.BeginDelete(ctx, rg, vm, &armcompute.VirtualMachinesClientBeginDeleteOptions{ResumeToken: resumeToken}))
+			default:
+				return common.ToOperation(client.BeginDeallocate(ctx, rg, vm, &armcompute.VirtualMachinesClientBeginDeallocateOptions{ResumeToken: resumeToken}))
+			}
+		},
+		Name:        fmt.Sprintf("%s of virtual machine \"%s\"", texts.noun, vm),
+		Completed:   fmt.Sprintf("Virtual machine \"%s\" %s.", vm, texts.past),
+		FailedTitle: fmt.Sprintf("Failed to %s virtual machine \"%s\"", texts.verb, vm),
+	}, nil
 }
 
 func defaultClientProvider(subscriptionId string) (virtualMachineStateChangeApi, error) {

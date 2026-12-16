@@ -10,10 +10,12 @@ import (
 	"math"
 	"math/rand"
 	"sort"
+	"strings"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/containerservice/armcontainerservice/v6"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk"
+	"github.com/steadybit/extension-azure/common"
 	extension_kit "github.com/steadybit/extension-kit"
 	"github.com/steadybit/extension-kit/extbuild"
 	"github.com/steadybit/extension-kit/extutil"
@@ -26,6 +28,8 @@ type NodePoolTerminateInstancesState struct {
 	NodePoolName      string
 	Percentage        int
 	MachineNames      []string
+	// OperationState follows the deletion in Azure until it is done.
+	common.OperationState
 }
 
 type nodePoolTerminateInstancesAttack struct {
@@ -34,7 +38,8 @@ type nodePoolTerminateInstancesAttack struct {
 	rng                func(n int) []int
 }
 
-var _ action_kit_sdk.Action[NodePoolTerminateInstancesState] = (*nodePoolTerminateInstancesAttack)(nil)
+var _ action_kit_sdk.ActionWithStatus[NodePoolTerminateInstancesState] = (*nodePoolTerminateInstancesAttack)(nil)
+var _ action_kit_sdk.ActionWithStop[NodePoolTerminateInstancesState] = (*nodePoolTerminateInstancesAttack)(nil)
 
 func NewNodePoolTerminateInstancesAction() action_kit_sdk.Action[NodePoolTerminateInstancesState] {
 	return &nodePoolTerminateInstancesAttack{
@@ -73,7 +78,7 @@ func (a *nodePoolTerminateInstancesAttack) Describe() action_kit_api.ActionDescr
 		}),
 		Technology:  new("Azure"),
 		Category:    new("AKS"),
-		TimeControl: action_kit_api.TimeControlInstantaneous,
+		TimeControl: action_kit_api.TimeControlInternal,
 		Kind:        action_kit_api.Attack,
 		Parameters: []action_kit_api.ActionParameter{
 			{
@@ -87,6 +92,9 @@ func (a *nodePoolTerminateInstancesAttack) Describe() action_kit_api.ActionDescr
 				MinValue:     new(1),
 				MaxValue:     new(100),
 			},
+		},
+		Status: &action_kit_api.MutatingEndpointReferenceWithCallInterval{
+			CallInterval: new("5s"),
 		},
 	}
 }
@@ -162,29 +170,62 @@ func (a *nodePoolTerminateInstancesAttack) Prepare(ctx context.Context, state *N
 	}, nil
 }
 
+// Start requests the deletion of the selected machines. Status follows it until Azure has completed it.
 func (a *nodePoolTerminateInstancesAttack) Start(ctx context.Context, state *NodePoolTerminateInstancesState) (*action_kit_api.StartResult, error) {
 	if len(state.MachineNames) == 0 {
 		return nil, extension_kit.ToError("No machines selected for termination", nil)
 	}
+	operation, err := a.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.StartOperation(ctx, &state.OperationState, operation)
+}
+
+func (a *nodePoolTerminateInstancesAttack) Status(ctx context.Context, state *NodePoolTerminateInstancesState) (*action_kit_api.StatusResult, error) {
+	operation, err := a.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.OperationStatus(ctx, &state.OperationState, operation)
+}
+
+// Stop undoes nothing: deleted machines stay deleted.
+func (a *nodePoolTerminateInstancesAttack) Stop(ctx context.Context, state *NodePoolTerminateInstancesState) (*action_kit_api.StopResult, error) {
+	if state.OperationDone || state.ResumeToken == "" {
+		return nil, nil
+	}
+	operation, err := a.operation(state)
+	if err != nil {
+		return nil, err
+	}
+	return common.StopOperation(ctx, &state.OperationState, operation)
+}
+
+// operation describes the deletion of the selected machines: how to begin or resume it, and how to talk about it.
+func (a *nodePoolTerminateInstancesAttack) operation(state *NodePoolTerminateInstancesState) (common.FollowedOperation, error) {
 	client, err := a.agentPoolsProvider(state.SubscriptionId)
 	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize AKS agent pools client for subscription %s", state.SubscriptionId), err)
+		return common.FollowedOperation{}, extension_kit.ToError(fmt.Sprintf("Failed to initialize AKS agent pools client for subscription %s", state.SubscriptionId), err)
 	}
 	names := make([]*string, 0, len(state.MachineNames))
+	quoted := make([]string, 0, len(state.MachineNames))
 	for i := range state.MachineNames {
 		n := state.MachineNames[i]
 		names = append(names, &n)
+		quoted = append(quoted, fmt.Sprintf("%q", n))
 	}
-	_, err = client.BeginDeleteMachines(ctx, state.ResourceGroupName, state.ClusterName, state.NodePoolName, armcontainerservice.AgentPoolDeleteMachinesParameter{MachineNames: names}, nil)
-	if err != nil {
-		return nil, extension_kit.ToError(fmt.Sprintf("Failed to delete machines in AKS node pool %s/%s", state.ClusterName, state.NodePoolName), err)
-	}
-	return &action_kit_api.StartResult{
-		Messages: new([]action_kit_api.Message{{
-			Level: extutil.Ptr(action_kit_api.Info),
-			Message: fmt.Sprintf("Deletion requested for %d machine(s) in AKS node pool %s/%s: %v. AKS will replace them via the underlying VMSS.",
-				len(state.MachineNames), state.ClusterName, state.NodePoolName, state.MachineNames),
-		}}),
+	machines := strings.Join(quoted, ", ")
+	nodePool := fmt.Sprintf("%s/%s", state.ClusterName, state.NodePoolName)
+	return common.FollowedOperation{
+		Begin: func(ctx context.Context, resumeToken string) (common.Operation, error) {
+			return common.ToOperation(client.BeginDeleteMachines(ctx, state.ResourceGroupName, state.ClusterName, state.NodePoolName,
+				armcontainerservice.AgentPoolDeleteMachinesParameter{MachineNames: names},
+				&armcontainerservice.AgentPoolsClientBeginDeleteMachinesOptions{ResumeToken: resumeToken}))
+		},
+		Name:        fmt.Sprintf("deletion of machine(s) %s in AKS node pool %q", machines, nodePool),
+		Completed:   fmt.Sprintf("Machine(s) %s in AKS node pool %q deleted.", machines, nodePool),
+		FailedTitle: fmt.Sprintf("Failed to delete machines in AKS node pool %q", nodePool),
 	}, nil
 }
 
