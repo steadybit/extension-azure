@@ -13,6 +13,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/network/armnetwork"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
+	"github.com/steadybit/extension-azure/common"
 	"github.com/steadybit/extension-azure/common/pollertest"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/stretchr/testify/assert"
@@ -271,7 +272,7 @@ func TestStop_ReassociationFailed(t *testing.T) {
 	assert.Contains(t, err.Error(), "AnotherOperationInProgress")
 }
 
-func TestStop_StillRunningAtTheTimeLimit(t *testing.T) {
+func TestStop_StillRunningAtTheTimeLimitIsAnError(t *testing.T) {
 	client := reassociatingClient(map[string]*runtime.Poller[subnetUpdateResponse]{"snet-a": running(1_000_000, ""), "snet-b": running(1, "")})
 	a := newAttack(client)
 	a.pollInterval = time.Millisecond
@@ -279,11 +280,90 @@ func TestStop_StillRunningAtTheTimeLimit(t *testing.T) {
 
 	state := startedState(nil)
 	result, err := a.Stop(context.Background(), &state)
+	require.Error(t, err)
+	assert.Nil(t, result)
+	assert.Contains(t, err.Error(), `Failed to re-associate NAT gateway "ngw-1" with subnet(s) "vnet-1/snet-a" within 50ms`)
+	assert.Contains(t, err.Error(), `the re-association is still running in Azure; already re-associated: "vnet-1/snet-b"`)
+}
+
+func TestStop_TimeLimitAppliesToWaitingOnly(t *testing.T) {
+	// The requests are sent with the incoming context; only the polling afterwards is bounded.
+	noDeadline := mock.MatchedBy(func(ctx context.Context) bool {
+		_, hasDeadline := ctx.Deadline()
+		return !hasDeadline
+	})
+	client := new(subnetsApiMock)
+	client.On("Get", noDeadline, "rg-1", "vnet-1", mock.Anything, mock.Anything).
+		Return(&armnetwork.SubnetsClientGetResponse{Subnet: armnetwork.Subnet{Properties: &armnetwork.SubnetPropertiesFormat{}}}, nil)
+	client.On("BeginCreateOrUpdate", noDeadline, "rg-1", "vnet-1", mock.Anything, mock.Anything, "").Return(running(1, ""), nil)
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+	a.stopTimeout = 50 * time.Millisecond
+
+	state := startedState(nil)
+	_, err := a.Stop(context.Background(), &state)
 	require.NoError(t, err)
-	assert.Equal(t, []string{
-		`info: NAT gateway "ngw-1" re-associated with subnet(s) "vnet-1/snet-b".`,
-		`warn: Re-association of NAT gateway "ngw-1" with subnet(s) "vnet-1/snet-a" is still running in Azure.`,
-	}, messageTexts(result.Messages))
+	client.AssertExpectations(t)
+}
+
+func TestStop_ReadErrorsAreToleratedTwice(t *testing.T) {
+	client := reassociatingClient(map[string]*runtime.Poller[subnetUpdateResponse]{
+		"snet-a": pollertest.Flaky[subnetUpdateResponse](2, 1, "timeout"),
+		"snet-b": running(1, ""),
+	})
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+
+	state := startedState(nil)
+	result, err := a.Stop(context.Background(), &state)
+	require.NoError(t, err)
+	assert.Equal(t, []string{`info: NAT gateway "ngw-1" re-associated with subnet(s) "vnet-1/snet-b", "vnet-1/snet-a".`}, messageTexts(result.Messages))
+}
+
+func TestStop_ThirdReadErrorInARowIsAnError(t *testing.T) {
+	client := reassociatingClient(map[string]*runtime.Poller[subnetUpdateResponse]{
+		"snet-a": pollertest.Unreadable[subnetUpdateResponse]("timeout"),
+		"snet-b": running(1, ""),
+	})
+	a := newAttack(client)
+	a.pollInterval = time.Millisecond
+
+	state := startedState(nil)
+	_, err := a.Stop(context.Background(), &state)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Failed to read the state of the re-association of NAT gateway "ngw-1" with subnet "vnet-1/snet-a"`)
+}
+
+func TestStatus_ReadErrorsAreToleratedTwice(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything, "token-a").
+		Return(pollertest.Unreadable[subnetUpdateResponse]("timeout"), nil)
+	a := newAttack(client)
+	state := startedState(map[string]string{subnetIDFor("snet-a"): "token-a"})
+
+	for i := 1; i < common.MaxConsecutiveReadErrors; i++ {
+		result, err := a.Status(context.Background(), &state)
+		require.NoError(t, err)
+		assert.False(t, result.Completed)
+		assert.Nil(t, result.Messages)
+		assert.Equal(t, i, state.ReadErrors)
+	}
+
+	_, err := a.Status(context.Background(), &state)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `Failed to read the state of the removal of NAT gateway "ngw-1" from subnet "vnet-1/snet-a"`)
+}
+
+func TestStatus_SuccessfulReadResetsReadErrors(t *testing.T) {
+	client := new(subnetsApiMock)
+	client.On("BeginCreateOrUpdate", mock.Anything, "rg-1", "vnet-1", "snet-a", mock.Anything, "token-a").Return(running(2, ""), nil)
+	state := startedState(map[string]string{subnetIDFor("snet-a"): "token-a"})
+	state.ReadErrors = common.MaxConsecutiveReadErrors - 1
+
+	result, err := newAttack(client).Status(context.Background(), &state)
+	require.NoError(t, err)
+	assert.False(t, result.Completed)
+	assert.Equal(t, 0, state.ReadErrors)
 }
 
 func TestStop_ReassociatesEachSubnet(t *testing.T) {

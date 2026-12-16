@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
+	"github.com/rs/zerolog/log"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	extension_kit "github.com/steadybit/extension-kit"
 	"github.com/steadybit/extension-kit/extutil"
@@ -82,6 +83,24 @@ type OperationState struct {
 	ResumeToken string
 	// OperationDone is set once the outcome of the operation was reported.
 	OperationDone bool
+	// ReadErrors counts the reads of the operation's state that failed in a row.
+	ReadErrors int
+}
+
+// MaxConsecutiveReadErrors is the number of failed reads of an operation's state in a row at which the step
+// reports an error. Fewer failed reads are taken as transient: the operation is treated as still running.
+const MaxConsecutiveReadErrors = 3
+
+// TolerateReadError counts a failed read of the state of an operation, described by name. Below
+// MaxConsecutiveReadErrors failed reads in a row, it logs a warning and returns true: the caller treats the
+// operation as still running. At the limit it returns false: the caller reports the error.
+func TolerateReadError(readErrors *int, name string, err error) bool {
+	*readErrors++
+	if *readErrors >= MaxConsecutiveReadErrors {
+		return false
+	}
+	log.Warn().Err(err).Msgf("Failed to read the state of the %s (%d of %d failed reads in a row); trying again.", name, *readErrors, MaxConsecutiveReadErrors)
+	return true
 }
 
 // FollowedOperation describes an operation of a one-shot attack: how to begin or resume it, and how to talk about it.
@@ -126,7 +145,8 @@ func StartOperation(ctx context.Context, state *OperationState, operation Follow
 }
 
 // OperationStatus polls the running operation once. It completes the step when the operation is done: with a
-// message if it succeeded, with an error if Azure reports one.
+// message if it succeeded, with an error if Azure reports one. A failed read of the operation's state only
+// errors the step at the MaxConsecutiveReadErrors-th failure in a row.
 func OperationStatus(ctx context.Context, state *OperationState, operation FollowedOperation) (*action_kit_api.StatusResult, error) {
 	if state.OperationDone || state.ResumeToken == "" {
 		return &action_kit_api.StatusResult{Completed: true}, nil
@@ -176,10 +196,14 @@ func pollFollowedOperation(ctx context.Context, state *OperationState, operation
 		return false, extension_kit.ToError(fmt.Sprintf("Failed to resume following the %s", operation.Name), err)
 	}
 	done, err = PollOnce(ctx, op)
-	if !done {
-		if err != nil {
-			return false, extension_kit.ToError(fmt.Sprintf("Failed to read the state of the %s", operation.Name), err)
+	if !done && err != nil {
+		if TolerateReadError(&state.ReadErrors, operation.Name, err) {
+			return false, nil
 		}
+		return false, extension_kit.ToError(fmt.Sprintf("Failed to read the state of the %s", operation.Name), err)
+	}
+	state.ReadErrors = 0
+	if !done {
 		return false, nil
 	}
 	state.OperationDone = true

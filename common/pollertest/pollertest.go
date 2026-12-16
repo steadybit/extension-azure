@@ -23,8 +23,12 @@ type Handler[T any] struct {
 	Polls int
 	// Error is the error Azure reports for the done operation; empty means it succeeded.
 	Error string
-	// PollError is returned by every poll; it simulates that the state of the operation can't be read.
-	PollError string
+	// PollError is returned by the first FailingPolls polls (by every poll if FailingPolls is 0); it simulates that
+	// the state of the operation can't be read.
+	PollError    string
+	FailingPolls int
+	// FailedPolls counts the polls that returned PollError so far.
+	FailedPolls int
 }
 
 func (h *Handler[T]) Done() bool {
@@ -32,7 +36,8 @@ func (h *Handler[T]) Done() bool {
 }
 
 func (h *Handler[T]) Poll(context.Context) (*http.Response, error) {
-	if h.PollError != "" {
+	if h.PollError != "" && (h.FailingPolls == 0 || h.FailedPolls < h.FailingPolls) {
+		h.FailedPolls++
 		return nil, errors.New(h.PollError)
 	}
 	h.Polls++
@@ -64,6 +69,12 @@ func Running[T any](pollsUntilDone int, errorMessage string) *runtime.Poller[T] 
 // Done returns a poller of an operation that is already done, with errorMessage as its outcome (empty for success).
 func Done[T any](errorMessage string) *runtime.Poller[T] {
 	return New(&Handler[T]{Error: errorMessage})
+}
+
+// Flaky returns a poller of a running operation whose state can't be read in the first failingPolls polls; after
+// that, it is done after pollsUntilDone successful polls (at least 1) and succeeds.
+func Flaky[T any](failingPolls, pollsUntilDone int, errorMessage string) *runtime.Poller[T] {
+	return New(&Handler[T]{PollsUntilDone: max(pollsUntilDone, 1), PollError: errorMessage, FailingPolls: failingPolls})
 }
 
 // Unreadable returns a poller of a running operation whose state can't be read.

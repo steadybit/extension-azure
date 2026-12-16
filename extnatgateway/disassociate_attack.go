@@ -6,6 +6,7 @@ package extnatgateway
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -38,6 +39,8 @@ type NatGatewayDisassociateState struct {
 	PendingDisassociations map[string]string
 	// DisassociationReported is set once Status reported that the NAT gateway is removed from the subnets.
 	DisassociationReported bool
+	// ReadErrors counts the Status calls in a row in which reading the state of a subnet update failed.
+	ReadErrors int
 }
 
 type subnetsApi interface {
@@ -197,6 +200,8 @@ func (a *natGatewayDisassociateAttack) Status(ctx context.Context, state *NatGat
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize subnets client for subscription %s", state.SubscriptionId), err)
 	}
 	removed := make([]string, 0, len(state.SubnetRefs))
+	var readErr error
+	var readErrName string
 	for _, ref := range state.SubnetRefs {
 		rg, vnet, subnet, ok := parseSubnetID(ref)
 		if !ok {
@@ -214,8 +219,9 @@ func (a *natGatewayDisassociateAttack) Status(ctx context.Context, state *NatGat
 		}
 		done, err := common.PollOnce(ctx, op)
 		if !done {
-			if err != nil {
-				return nil, extension_kit.ToError(fmt.Sprintf("Failed to read the state of the removal of NAT gateway %q from subnet %q", state.NatGatewayName, label), err)
+			if err != nil && readErr == nil {
+				readErr = err
+				readErrName = fmt.Sprintf("removal of NAT gateway %q from subnet %q", state.NatGatewayName, label)
 			}
 			continue
 		}
@@ -224,6 +230,13 @@ func (a *natGatewayDisassociateAttack) Status(ctx context.Context, state *NatGat
 		}
 		delete(state.PendingDisassociations, ref)
 	}
+	if readErr != nil {
+		if !common.TolerateReadError(&state.ReadErrors, readErrName, readErr) {
+			return nil, extension_kit.ToError(fmt.Sprintf("Failed to read the state of the %s", readErrName), readErr)
+		}
+		return &action_kit_api.StatusResult{Completed: false}, nil
+	}
+	state.ReadErrors = 0
 	if len(state.PendingDisassociations) > 0 {
 		return &action_kit_api.StatusResult{Completed: false}, nil
 	}
@@ -235,22 +248,21 @@ func (a *natGatewayDisassociateAttack) Status(ctx context.Context, state *NatGat
 }
 
 type subnetUpdate struct {
-	label string
-	op    common.Operation
+	label      string
+	op         common.Operation
+	readErrors int
 }
 
 // Stop re-associates the NAT gateway with each subnet and waits for Azure to complete the subnet updates, at most
-// for the stop timeout. An update still running then is reported as a warning; it goes on in Azure. An update
-// Azure rejects or fails is returned as an error, so the agent retries the stop.
+// for the stop timeout. An update Azure rejects or fails, or one still running at the time limit, is returned as
+// an error, so the agent retries the stop; the retry sends the idempotent update again and waits again.
 func (a *natGatewayDisassociateAttack) Stop(ctx context.Context, state *NatGatewayDisassociateState) (*action_kit_api.StopResult, error) {
 	client, err := a.subnetsClientProvider(state.SubscriptionId)
 	if err != nil {
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize subnets client for subscription %s", state.SubscriptionId), err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, a.effectiveStopTimeout())
-	defer cancel()
 
-	pending := make([]subnetUpdate, 0, len(state.SubnetRefs))
+	pending := make([]*subnetUpdate, 0, len(state.SubnetRefs))
 	for _, ref := range state.SubnetRefs {
 		rg, vnet, subnet, ok := parseSubnetID(ref)
 		if !ok {
@@ -263,25 +275,35 @@ func (a *natGatewayDisassociateAttack) Stop(ctx context.Context, state *NatGatew
 			log.Error().Err(err).Msgf("Failed to re-associate NAT gateway %s with subnet %s", state.NatGatewayName, label)
 			return nil, extension_kit.ToError(fmt.Sprintf("Failed to re-associate NAT gateway %q with subnet %q", state.NatGatewayName, label), err)
 		}
-		pending = append(pending, subnetUpdate{label: label, op: op})
+		pending = append(pending, &subnetUpdate{label: label, op: op})
 	}
+
+	// Only the waiting is bounded by the stop timeout, not the requests above.
+	timeout := a.effectiveStopTimeout()
+	pollCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 
 	restored := make([]string, 0, len(pending))
 	for len(pending) > 0 {
-		running := make([]subnetUpdate, 0, len(pending))
+		running := make([]*subnetUpdate, 0, len(pending))
 		for _, u := range pending {
-			done, err := common.PollOnce(ctx, u.op)
+			done, err := common.PollOnce(pollCtx, u.op)
 			switch {
 			case done && err == nil:
 				restored = append(restored, u.label)
-			case ctx.Err() != nil:
+			case pollCtx.Err() != nil:
 				// the time limit was reached while reading the state; the update goes on in Azure
 				running = append(running, u)
 			case done:
 				return nil, extension_kit.ToError(fmt.Sprintf("Failed to re-associate NAT gateway %q with subnet %q", state.NatGatewayName, u.label), err)
 			case err != nil:
-				return nil, extension_kit.ToError(fmt.Sprintf("Failed to read the state of the re-association of NAT gateway %q with subnet %q", state.NatGatewayName, u.label), err)
+				name := fmt.Sprintf("re-association of NAT gateway %q with subnet %q", state.NatGatewayName, u.label)
+				if !common.TolerateReadError(&u.readErrors, name, err) {
+					return nil, extension_kit.ToError(fmt.Sprintf("Failed to read the state of the %s", name), err)
+				}
+				running = append(running, u)
 			default:
+				u.readErrors = 0
 				running = append(running, u)
 			}
 		}
@@ -290,8 +312,8 @@ func (a *natGatewayDisassociateAttack) Stop(ctx context.Context, state *NatGatew
 			break
 		}
 		select {
-		case <-ctx.Done():
-			return stillRunningResult(state.NatGatewayName, restored, pending), nil
+		case <-pollCtx.Done():
+			return nil, stillRunningError(state.NatGatewayName, timeout, restored, pending)
 		case <-time.After(a.effectivePollInterval()):
 		}
 	}
@@ -300,23 +322,16 @@ func (a *natGatewayDisassociateAttack) Stop(ctx context.Context, state *NatGatew
 	}, nil
 }
 
-func stillRunningResult(natGatewayName string, restored []string, running []subnetUpdate) *action_kit_api.StopResult {
-	messages := action_kit_api.Messages{}
-	if len(restored) > 0 {
-		messages = append(messages, action_kit_api.Message{
-			Level:   extutil.Ptr(action_kit_api.Info),
-			Message: fmt.Sprintf("NAT gateway %q re-associated with subnet(s) %s.", natGatewayName, quoteAll(restored)),
-		})
-	}
+func stillRunningError(natGatewayName string, timeout time.Duration, restored []string, running []*subnetUpdate) error {
 	labels := make([]string, 0, len(running))
 	for _, u := range running {
 		labels = append(labels, u.label)
 	}
-	messages = append(messages, action_kit_api.Message{
-		Level:   extutil.Ptr(action_kit_api.Warn),
-		Message: fmt.Sprintf("Re-association of NAT gateway %q with subnet(s) %s is still running in Azure.", natGatewayName, quoteAll(labels)),
-	})
-	return &action_kit_api.StopResult{Messages: &messages}
+	detail := errors.New("the re-association is still running in Azure")
+	if len(restored) > 0 {
+		detail = fmt.Errorf("the re-association is still running in Azure; already re-associated: %s", quoteAll(restored))
+	}
+	return extension_kit.ToError(fmt.Sprintf("Failed to re-associate NAT gateway %q with subnet(s) %s within %s", natGatewayName, quoteAll(labels), timeout), detail)
 }
 
 func (a *natGatewayDisassociateAttack) effectiveStopTimeout() time.Duration {
