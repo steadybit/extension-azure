@@ -14,6 +14,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/containerservice/armcontainerservice/v6"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
 	"github.com/steadybit/action-kit/go/action_kit_sdk"
+	"github.com/steadybit/extension-azure/common"
 	extension_kit "github.com/steadybit/extension-kit"
 	"github.com/steadybit/extension-kit/extbuild"
 	"github.com/steadybit/extension-kit/extutil"
@@ -175,15 +176,16 @@ func (a *nodePoolTerminateInstancesAttack) Start(ctx context.Context, state *Nod
 		n := state.MachineNames[i]
 		names = append(names, &n)
 	}
-	_, err = client.BeginDeleteMachines(ctx, state.ResourceGroupName, state.ClusterName, state.NodePoolName, armcontainerservice.AgentPoolDeleteMachinesParameter{MachineNames: names}, nil)
+	poller, err := client.BeginDeleteMachines(ctx, state.ResourceGroupName, state.ClusterName, state.NodePoolName, armcontainerservice.AgentPoolDeleteMachinesParameter{MachineNames: names}, nil)
+	accepted, err := common.AcceptedOperation(ctx, poller, err)
 	if err != nil {
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to delete machines in AKS node pool %s/%s", state.ClusterName, state.NodePoolName), err)
 	}
 	return &action_kit_api.StartResult{
 		Messages: new([]action_kit_api.Message{{
 			Level: extutil.Ptr(action_kit_api.Info),
-			Message: fmt.Sprintf("Deletion requested for %d machine(s) in AKS node pool %s/%s: %v. AKS will replace them via the underlying VMSS.",
-				len(state.MachineNames), state.ClusterName, state.NodePoolName, state.MachineNames),
+			Message: fmt.Sprintf("Deletion requested for %d machine(s) in AKS node pool %s/%s: %v. %s AKS will replace them via the underlying VMSS.",
+				len(state.MachineNames), state.ClusterName, state.NodePoolName, state.MachineNames, accepted),
 		}}),
 	}, nil
 }

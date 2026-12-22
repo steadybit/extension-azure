@@ -14,6 +14,7 @@ import (
 	"github.com/steadybit/extension-azure/common"
 	extension_kit "github.com/steadybit/extension-kit"
 	"github.com/steadybit/extension-kit/extbuild"
+	"github.com/steadybit/extension-kit/extutil"
 )
 
 type scaleSetInstanceAction struct {
@@ -147,14 +148,19 @@ func (e *scaleSetInstanceAction) Start(ctx context.Context, state *ScaleSetInsta
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
 	}
 
+	var accepted string
 	if state.Action == "restart" {
-		_, err = client.BeginRestart(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		poller, beginErr := client.BeginRestart(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else if state.Action == "power-off" {
-		_, err = client.BeginPowerOff(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		poller, beginErr := client.BeginPowerOff(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else if state.Action == "delete" {
-		_, err = client.BeginDelete(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		poller, beginErr := client.BeginDelete(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else if state.Action == "deallocate" {
-		_, err = client.BeginDeallocate(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		poller, beginErr := client.BeginDeallocate(ctx, state.ResourceGroupName, state.VmScaleSetName, state.InstanceID, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else {
 		return nil, extension_kit.ToError(fmt.Sprintf("Unknown state change attack \"%s\"", state.Action), nil)
 	}
@@ -163,7 +169,12 @@ func (e *scaleSetInstanceAction) Start(ctx context.Context, state *ScaleSetInsta
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack \"%s\" on scale set \"%s\" instance \"%s\"", state.Action, state.VmScaleSetName, state.InstanceID), err)
 	}
 
-	return nil, nil
+	return &action_kit_api.StartResult{
+		Messages: new([]action_kit_api.Message{{
+			Level:   extutil.Ptr(action_kit_api.Info),
+			Message: fmt.Sprintf("State change \"%s\" of scale set \"%s\" instance \"%s\" requested. %s", state.Action, state.VmScaleSetName, state.InstanceID, accepted),
+		}}),
+	}, nil
 }
 
 func defaultClientProvider(subscriptionId string) (scaleSetInstanceChangeApi, error) {
