@@ -2,7 +2,8 @@
 
 ## v1.4.0
 
-- feat: the "Change virtual machine state", "Change scale set instance state", "Trigger AKS instance termination" and "Trigger Cosmos DB failover" attacks end when Azure has completed the operation and report an error if Azure reports one for it, instead of ending as soon as Azure accepted the request; the steps take as long as the operation, a Cosmos DB failover usually 5 to 15 minutes
+- feat: the "Change virtual machine state", "Change scale set instance state", "AKS instance termination" and "Cosmos DB failover" attacks end when Azure has completed the operation and report an error if Azure reports one for it, instead of ending as soon as Azure accepted the request; the steps take as long as the operation, a Cosmos DB failover usually 5 to 15 minutes
+- feat: "Trigger AKS instance termination" is now "AKS instance termination" and "Trigger Cosmos DB failover" is now "Cosmos DB failover", because these attacks no longer only trigger the operation but wait until Azure has completed it
 - feat: if one of these steps is stopped before the operation is done, it logs a warning that the operation goes on in Azure, which can't cancel it
 - feat: the "Disassociate NAT gateway" attack reports that the NAT gateway is removed from the subnets once Azure has completed the subnet change, and reports an error if Azure reports one for it
 - feat: on stop, the "Disassociate NAT gateway" attack waits up to about 25 seconds in total for the re-association and reports an error if it isn't done by then, so the agent retries the stop
