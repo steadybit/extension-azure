@@ -14,6 +14,7 @@ import (
 	"github.com/steadybit/extension-azure/common"
 	extension_kit "github.com/steadybit/extension-kit"
 	"github.com/steadybit/extension-kit/extbuild"
+	"github.com/steadybit/extension-kit/extutil"
 )
 
 type virtualMachineStateAction struct {
@@ -135,14 +136,19 @@ func (e *virtualMachineStateAction) Start(ctx context.Context, state *VirtualMac
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Azure client for subscription %s", state.SubscriptionId), err)
 	}
 
+	var accepted string
 	if state.Action == "restart" {
-		_, err = client.BeginRestart(ctx, state.ResourceGroupName, state.VmName, nil)
+		poller, beginErr := client.BeginRestart(ctx, state.ResourceGroupName, state.VmName, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else if state.Action == "power-off" {
-		_, err = client.BeginPowerOff(ctx, state.ResourceGroupName, state.VmName, nil)
+		poller, beginErr := client.BeginPowerOff(ctx, state.ResourceGroupName, state.VmName, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else if state.Action == "delete" {
-		_, err = client.BeginDelete(ctx, state.ResourceGroupName, state.VmName, nil)
+		poller, beginErr := client.BeginDelete(ctx, state.ResourceGroupName, state.VmName, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else if state.Action == "deallocate" {
-		_, err = client.BeginDeallocate(ctx, state.ResourceGroupName, state.VmName, nil)
+		poller, beginErr := client.BeginDeallocate(ctx, state.ResourceGroupName, state.VmName, nil)
+		accepted, err = common.AcceptedOperation(ctx, poller, beginErr)
 	} else {
 		return nil, extension_kit.ToError(fmt.Sprintf("Unknown state change attack \"%s\"", state.Action), nil)
 	}
@@ -151,7 +157,12 @@ func (e *virtualMachineStateAction) Start(ctx context.Context, state *VirtualMac
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to execute state change attack \"%s\" on VM \"%s\"", state.Action, state.VmName), err)
 	}
 
-	return nil, nil
+	return &action_kit_api.StartResult{
+		Messages: new([]action_kit_api.Message{{
+			Level:   extutil.Ptr(action_kit_api.Info),
+			Message: fmt.Sprintf("State change \"%s\" of virtual machine \"%s\" requested. %s", state.Action, state.VmName, accepted),
+		}}),
+	}, nil
 }
 
 func defaultClientProvider(subscriptionId string) (virtualMachineStateChangeApi, error) {

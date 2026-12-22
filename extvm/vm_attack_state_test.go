@@ -177,7 +177,8 @@ func TestAzureVirtualMachineStateAction_ReStart(t *testing.T) {
 
 	// Then
 	assert.NoError(t, err)
-	assert.Nil(t, result)
+	require.NotNil(t, result)
+	assert.Contains(t, (*result.Messages)[0].Message, "requested. Azure accepted the request.")
 
 	api.AssertExpectations(t)
 }
@@ -207,7 +208,8 @@ func TestAzureVirtualMachineStateAction_Delete(t *testing.T) {
 
 	// Then
 	assert.NoError(t, err)
-	assert.Nil(t, result)
+	require.NotNil(t, result)
+	assert.Contains(t, (*result.Messages)[0].Message, "requested. Azure accepted the request.")
 
 	api.AssertExpectations(t)
 }
@@ -237,7 +239,8 @@ func TestAzureVirtualMachineStateAction_PowerOff(t *testing.T) {
 
 	// Then
 	assert.NoError(t, err)
-	assert.Nil(t, result)
+	require.NotNil(t, result)
+	assert.Contains(t, (*result.Messages)[0].Message, "requested. Azure accepted the request.")
 
 	api.AssertExpectations(t)
 }
@@ -267,7 +270,8 @@ func TestAzureVirtualMachineStateAction_Deallocate(t *testing.T) {
 
 	// Then
 	assert.NoError(t, err)
-	assert.Nil(t, result)
+	require.NotNil(t, result)
+	assert.Contains(t, (*result.Messages)[0].Message, "requested. Azure accepted the request.")
 
 	api.AssertExpectations(t)
 }

@@ -147,16 +147,20 @@ func (a *cosmosFailoverAttack) Start(ctx context.Context, state *CosmosDbFailove
 	if err != nil {
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Cosmos DB client for subscription %s", state.SubscriptionId), err)
 	}
-	_, err = client.BeginFailoverPriorityChange(ctx, state.ResourceGroupName, state.AccountName, armcosmos.FailoverPolicies{
+	poller, err := client.BeginFailoverPriorityChange(ctx, state.ResourceGroupName, state.AccountName, armcosmos.FailoverPolicies{
 		FailoverPolicies: toCosmosPolicies(state.NewPolicies),
 	}, nil)
+	accepted, err := common.AcceptedOperation(ctx, poller, err)
 	if err != nil {
 		return nil, extension_kit.ToError(fmt.Sprintf("Failed to trigger failover for Cosmos DB account %s", state.AccountName), err)
+	}
+	if poller == nil || !poller.Done() {
+		accepted += " Azure-side completion takes 5-15 min."
 	}
 	return &action_kit_api.StartResult{
 		Messages: new([]action_kit_api.Message{{
 			Level:   extutil.Ptr(action_kit_api.Info),
-			Message: fmt.Sprintf("Triggered failover for Cosmos DB account %s; promoted region %q to write region. Azure-side completion takes 5-15 min.", state.AccountName, state.PromotedRegion),
+			Message: fmt.Sprintf("Triggered failover for Cosmos DB account %s; promoted region %q to write region. %s", state.AccountName, state.PromotedRegion, accepted),
 		}}),
 	}, nil
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/cosmos/armcosmos/v3"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
+	"github.com/steadybit/extension-azure/common/pollertest"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -177,6 +178,31 @@ func TestStart_SubmitsNewPolicies(t *testing.T) {
 	_, err := a.Start(context.Background(), &state)
 	require.NoError(t, err)
 	client.AssertExpectations(t)
+}
+
+func TestStart_MentionsDurationOnlyWhileRunning(t *testing.T) {
+	type response = armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse
+	tests := []struct {
+		name   string
+		poller *runtime.Poller[response]
+		want   string
+	}{
+		{"running", pollertest.Running[response](1, ""), "Azure accepted the request and is still working on it. Azure-side completion takes 5-15 min."},
+		{"completed", pollertest.Done[response](""), "Azure has already completed it."},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := new(cosmosAccountsApiMock)
+			client.On("BeginFailoverPriorityChange", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+				Return(tt.poller, nil)
+			a := newAttack(client)
+
+			result, err := a.Start(context.Background(), &CosmosDbFailoverState{AccountName: "cosmos-1", PromotedRegion: "northeurope"})
+
+			require.NoError(t, err)
+			assert.Equal(t, `Triggered failover for Cosmos DB account cosmos-1; promoted region "northeurope" to write region. `+tt.want, (*result.Messages)[0].Message)
+		})
+	}
 }
 
 func TestStart_PropagatesError(t *testing.T) {
