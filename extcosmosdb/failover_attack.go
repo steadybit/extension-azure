@@ -22,10 +22,9 @@ import (
 const CosmosDbFailoverActionId = "com.steadybit.extension_azure.cosmosdb.account.failover"
 
 // CosmosDbFailoverState carries the computed new failover priorities from Prepare to Start. This
-// attack is one-shot (no rollback on stop): Azure's FailoverPriorityChange is async and takes
+// attack is one-shot (no Stop / no rollback): Azure's FailoverPriorityChange is async and takes
 // 5-15 min per call, so a transient experiment-style "set & restore" semantics is misleading. Users
 // who want to switch back can run the experiment again against the (now-secondary) region.
-// The step follows the failover until Azure has completed it.
 type CosmosDbFailoverState struct {
 	SubscriptionId    string
 	ResourceGroupName string
@@ -35,8 +34,6 @@ type CosmosDbFailoverState struct {
 	// NewPolicies is the full priority order to submit at Start (computed from the current order
 	// at Prepare, with PromotedRegion swapped to priority 0).
 	NewPolicies []failoverPolicy
-	// OperationState follows the failover in Azure until it is done.
-	common.OperationState
 }
 
 type failoverPolicy struct {
@@ -53,8 +50,7 @@ type cosmosFailoverAttack struct {
 	clientProvider func(subscriptionId string) (cosmosDatabaseAccountsApi, error)
 }
 
-var _ action_kit_sdk.ActionWithStatus[CosmosDbFailoverState] = (*cosmosFailoverAttack)(nil)
-var _ action_kit_sdk.ActionWithStop[CosmosDbFailoverState] = (*cosmosFailoverAttack)(nil)
+var _ action_kit_sdk.Action[CosmosDbFailoverState] = (*cosmosFailoverAttack)(nil)
 
 func NewCosmosDbFailoverAction() action_kit_sdk.Action[CosmosDbFailoverState] {
 	return &cosmosFailoverAttack{
@@ -96,12 +92,9 @@ func (a *cosmosFailoverAttack) Describe() action_kit_api.ActionDescription {
 		}),
 		Technology:  new("Azure"),
 		Category:    new("Cosmos DB"),
-		TimeControl: action_kit_api.TimeControlInternal,
+		TimeControl: action_kit_api.TimeControlInstantaneous,
 		Kind:        action_kit_api.Attack,
 		Parameters:  []action_kit_api.ActionParameter{},
-		Status: &action_kit_api.MutatingEndpointReferenceWithCallInterval{
-			CallInterval: new("10s"),
-		},
 	}
 }
 
@@ -149,51 +142,22 @@ func (a *cosmosFailoverAttack) Prepare(ctx context.Context, state *CosmosDbFailo
 	}, nil
 }
 
-// Start requests the failover. Status follows it until Azure has completed it, which usually takes 5 to 15 minutes.
 func (a *cosmosFailoverAttack) Start(ctx context.Context, state *CosmosDbFailoverState) (*action_kit_api.StartResult, error) {
-	operation, err := a.operation(state)
-	if err != nil {
-		return nil, err
-	}
-	return common.StartOperation(ctx, &state.OperationState, operation)
-}
-
-func (a *cosmosFailoverAttack) Status(ctx context.Context, state *CosmosDbFailoverState) (*action_kit_api.StatusResult, error) {
-	operation, err := a.operation(state)
-	if err != nil {
-		return nil, err
-	}
-	return common.OperationStatus(ctx, &state.OperationState, operation)
-}
-
-// Stop undoes nothing: the promoted region stays the write region.
-func (a *cosmosFailoverAttack) Stop(ctx context.Context, state *CosmosDbFailoverState) (*action_kit_api.StopResult, error) {
-	if state.OperationDone || state.ResumeToken == "" {
-		return nil, nil
-	}
-	operation, err := a.operation(state)
-	if err != nil {
-		return nil, err
-	}
-	return common.StopOperation(ctx, &state.OperationState, operation)
-}
-
-// operation describes the failover: how to begin or resume it, and how to talk about it.
-func (a *cosmosFailoverAttack) operation(state *CosmosDbFailoverState) (common.FollowedOperation, error) {
 	client, err := a.clientProvider(state.SubscriptionId)
 	if err != nil {
-		return common.FollowedOperation{}, extension_kit.ToError(fmt.Sprintf("Failed to initialize Cosmos DB client for subscription %s", state.SubscriptionId), err)
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to initialize Cosmos DB client for subscription %s", state.SubscriptionId), err)
 	}
-	return common.FollowedOperation{
-		Begin: func(ctx context.Context, resumeToken string) (common.Operation, error) {
-			return common.ToOperation(client.BeginFailoverPriorityChange(ctx, state.ResourceGroupName, state.AccountName,
-				armcosmos.FailoverPolicies{FailoverPolicies: toCosmosPolicies(state.NewPolicies)},
-				&armcosmos.DatabaseAccountsClientBeginFailoverPriorityChangeOptions{ResumeToken: resumeToken}))
-		},
-		Name:        fmt.Sprintf("failover of Cosmos DB account %q to region %q", state.AccountName, state.PromotedRegion),
-		Completed:   fmt.Sprintf("Cosmos DB account %q failed over; region %q is the write region now.", state.AccountName, state.PromotedRegion),
-		FailedTitle: fmt.Sprintf("Failed to fail over Cosmos DB account %q to region %q", state.AccountName, state.PromotedRegion),
-		Hint:        "This usually takes 5 to 15 minutes.",
+	_, err = client.BeginFailoverPriorityChange(ctx, state.ResourceGroupName, state.AccountName, armcosmos.FailoverPolicies{
+		FailoverPolicies: toCosmosPolicies(state.NewPolicies),
+	}, nil)
+	if err != nil {
+		return nil, extension_kit.ToError(fmt.Sprintf("Failed to trigger failover for Cosmos DB account %s", state.AccountName), err)
+	}
+	return &action_kit_api.StartResult{
+		Messages: new([]action_kit_api.Message{{
+			Level:   extutil.Ptr(action_kit_api.Info),
+			Message: fmt.Sprintf("Triggered failover for Cosmos DB account %s; promoted region %q to write region. Azure-side completion takes 5-15 min.", state.AccountName, state.PromotedRegion),
+		}}),
 	}, nil
 }
 

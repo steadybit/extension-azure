@@ -12,8 +12,6 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/resourcemanager/cosmos/armcosmos/v3"
 	"github.com/steadybit/action-kit/go/action_kit_api/v2"
-	"github.com/steadybit/extension-azure/common"
-	"github.com/steadybit/extension-azure/common/pollertest"
 	"github.com/steadybit/extension-kit/extutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -35,7 +33,7 @@ func (m *cosmosAccountsApiMock) Get(ctx context.Context, resourceGroupName strin
 }
 
 func (m *cosmosAccountsApiMock) BeginFailoverPriorityChange(ctx context.Context, resourceGroupName string, accountName string, failoverParameters armcosmos.FailoverPolicies, options *armcosmos.DatabaseAccountsClientBeginFailoverPriorityChangeOptions) (*runtime.Poller[armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse], error) {
-	args := m.Called(ctx, resourceGroupName, accountName, failoverParameters, options.ResumeToken)
+	args := m.Called(ctx, resourceGroupName, accountName, failoverParameters, options)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
@@ -162,8 +160,8 @@ func TestStart_SubmitsNewPolicies(t *testing.T) {
 				byRegion[*p.LocationName] = *p.FailoverPriority
 			}
 			return byRegion["northeurope"] == 0 && byRegion["westeurope"] == 1
-		}), "").
-		Return(pollertest.Running[armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse](1, ""), nil)
+		}), mock.Anything).
+		Return(nil, nil)
 
 	a := newAttack(client)
 	state := CosmosDbFailoverState{
@@ -176,102 +174,9 @@ func TestStart_SubmitsNewPolicies(t *testing.T) {
 			{LocationName: "westeurope", Priority: 1},
 		},
 	}
-	result, err := a.Start(context.Background(), &state)
+	_, err := a.Start(context.Background(), &state)
 	require.NoError(t, err)
-	assert.Equal(t, []string{`info: Failover of Cosmos DB account "cosmos-1" to region "northeurope" requested; waiting for Azure to complete it. This usually takes 5 to 15 minutes.`}, messageTexts(result.Messages))
-	assert.NotEmpty(t, state.ResumeToken)
 	client.AssertExpectations(t)
-}
-
-func failoverState(resumeToken string) CosmosDbFailoverState {
-	return CosmosDbFailoverState{
-		SubscriptionId: "sub-1", ResourceGroupName: "rg-1", AccountName: "cosmos-1",
-		PromotedRegion: "northeurope",
-		NewPolicies:    []failoverPolicy{{LocationName: "northeurope", Priority: 0}, {LocationName: "westeurope", Priority: 1}},
-		OperationState: common.OperationState{ResumeToken: resumeToken},
-	}
-}
-
-func messageTexts(m *action_kit_api.Messages) []string {
-	if m == nil {
-		return nil
-	}
-	texts := make([]string, 0, len(*m))
-	for _, msg := range *m {
-		texts = append(texts, string(*msg.Level)+": "+msg.Message)
-	}
-	return texts
-}
-
-func TestStatus_Running(t *testing.T) {
-	client := new(cosmosAccountsApiMock)
-	client.On("BeginFailoverPriorityChange", mock.Anything, "rg-1", "cosmos-1", mock.Anything, "token-1").
-		Return(pollertest.Running[armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse](2, ""), nil)
-	state := failoverState("token-1")
-
-	result, err := newAttack(client).Status(context.Background(), &state)
-	require.NoError(t, err)
-	assert.False(t, result.Completed)
-	assert.Nil(t, result.Messages)
-	client.AssertExpectations(t)
-}
-
-func TestStatus_DoneOk(t *testing.T) {
-	client := new(cosmosAccountsApiMock)
-	client.On("BeginFailoverPriorityChange", mock.Anything, "rg-1", "cosmos-1", mock.Anything, "token-1").
-		Return(pollertest.Running[armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse](1, ""), nil)
-	state := failoverState("token-1")
-
-	result, err := newAttack(client).Status(context.Background(), &state)
-	require.NoError(t, err)
-	assert.True(t, result.Completed)
-	assert.Equal(t, []string{`info: Cosmos DB account "cosmos-1" failed over; region "northeurope" is the write region now.`}, messageTexts(result.Messages))
-	assert.True(t, state.OperationDone)
-}
-
-func TestStatus_DoneFailed(t *testing.T) {
-	client := new(cosmosAccountsApiMock)
-	client.On("BeginFailoverPriorityChange", mock.Anything, "rg-1", "cosmos-1", mock.Anything, "token-1").
-		Return(pollertest.Running[armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse](1, "BadRequest"), nil)
-	state := failoverState("token-1")
-
-	_, err := newAttack(client).Status(context.Background(), &state)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), `Failed to fail over Cosmos DB account "cosmos-1" to region "northeurope"`)
-	assert.Contains(t, err.Error(), "BadRequest")
-}
-
-func TestStop_UndoesNothingWhenDone(t *testing.T) {
-	client := new(cosmosAccountsApiMock)
-	state := failoverState("")
-	state.OperationDone = true
-
-	result, err := newAttack(client).Stop(context.Background(), &state)
-	require.NoError(t, err)
-	assert.Nil(t, result)
-	client.AssertNotCalled(t, "BeginFailoverPriorityChange", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
-}
-
-func TestStop_WhileRunning(t *testing.T) {
-	client := new(cosmosAccountsApiMock)
-	client.On("BeginFailoverPriorityChange", mock.Anything, "rg-1", "cosmos-1", mock.Anything, "token-1").
-		Return(pollertest.Running[armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse](2, ""), nil)
-	state := failoverState("token-1")
-
-	result, err := newAttack(client).Stop(context.Background(), &state)
-	require.NoError(t, err)
-	assert.Equal(t, []string{`warn: Failover of Cosmos DB account "cosmos-1" to region "northeurope" is still running in Azure and can't be cancelled.`}, messageTexts(result.Messages))
-}
-
-func TestStop_FailedMeanwhile(t *testing.T) {
-	client := new(cosmosAccountsApiMock)
-	client.On("BeginFailoverPriorityChange", mock.Anything, "rg-1", "cosmos-1", mock.Anything, "token-1").
-		Return(pollertest.Running[armcosmos.DatabaseAccountsClientFailoverPriorityChangeResponse](1, "BadRequest"), nil)
-	state := failoverState("token-1")
-
-	_, err := newAttack(client).Stop(context.Background(), &state)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), `Failed to fail over Cosmos DB account "cosmos-1" to region "northeurope"`)
 }
 
 func TestStart_PropagatesError(t *testing.T) {
