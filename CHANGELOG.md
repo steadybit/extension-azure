@@ -1,11 +1,12 @@
 # Changelog
 
-## v1.3.23
+## v1.4.0
 
-- fix: the "Change virtual machine state", "Change scale set instance state", "Trigger AKS instance termination" and "Trigger Cosmos DB failover" attacks tell whether Azure is still working on the request or has already completed it, and report an error if the operation has already failed when Azure answers. They still don't wait for the operation
-- fix: the "Disassociate NAT gateway" attack reports that the NAT gateway is removed from the subnets once Azure has completed the subnet change, and reports an error if Azure reports one for it
-- fix: on stop, the "Disassociate NAT gateway" attack waits up to about 25 seconds in total for the re-association and reports an error if it isn't done by then, so the agent retries the stop
-- fix: while the step runs, the "Disassociate NAT gateway" attack reports an error only after three failed reads of the operation's state in a row, so a transient Azure API error doesn't end the step
+- feat: the "Change virtual machine state", "Change scale set instance state", "Trigger AKS instance termination" and "Trigger Cosmos DB failover" attacks tell whether Azure is still working on the request or has already completed it, and report an error if the operation has already failed when Azure answers. They still don't wait for the operation
+- feat: the "Disassociate NAT gateway" attack reports that the NAT gateway is removed from the subnets once Azure has completed the subnet change, and reports an error if Azure reports one for it
+- feat: on stop, the "Disassociate NAT gateway" attack waits up to about 25 seconds in total for the re-association and reports an error if it isn't done by then, so the agent retries the stop
+- feat: while the step runs, the "Disassociate NAT gateway" attack reports an error only after three failed reads of the operation's state in a row, so a transient Azure API error doesn't end the step
+- feat: to follow the change, a custom role for the "Disassociate NAT gateway" attack needs `Microsoft.Network/locations/operations/read`; see [Permissions](https://github.com/steadybit/extension-azure#permissions)
 
 ## v1.3.22
 

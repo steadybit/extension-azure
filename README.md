@@ -48,6 +48,14 @@ When installed as linux package this configuration is in`/etc/steadybit/extensio
 To obtain the needed Azure keys, see this documentation:
 https://learn.microsoft.com/en-us/azure/active-directory/develop/howto-create-service-principal-portal#get-tenant-and-app-id-values-for-signing-in
 
+## Permissions
+
+If you use a custom role, the "Disassociate NAT gateway" attack needs `Microsoft.Network/locations/operations/read`, in
+addition to the permissions to read and change the subnets and to join the NAT gateway. The attack uses it to check
+whether Azure has completed the subnet change. Without it, the attack and its rollback report an error. The built-in role
+[Network Contributor](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/networking#network-contributor)
+includes it.
+
 ## Installation
 
 ### Kubernetes
