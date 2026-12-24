@@ -1,12 +1,26 @@
 # Changelog
 
-## Unreleased
+## v1.4.0
 
 - feat: the "Change virtual machine state", "Change scale set instance state", "Trigger AKS instance termination" and "Trigger Cosmos DB failover" attacks tell whether Azure is still working on the request or has already completed it, and report an error if the operation has already failed when Azure answers. They still don't wait for the operation
 - feat: the "Disassociate NAT gateway" attack reports that the NAT gateway is removed from the subnets once Azure has completed the subnet change, and reports an error if Azure reports one for it
 - feat: on stop, the "Disassociate NAT gateway" attack waits up to about 25 seconds in total for the re-association and reports an error if it isn't done by then, so the agent retries the stop
 - feat: while the step runs, the "Disassociate NAT gateway" attack reports an error only after three failed reads of the operation's state in a row, so a transient Azure API error doesn't end the step
 - feat: to follow the change, a custom role for the "Disassociate NAT gateway" attack needs `Microsoft.Network/locations/operations/read`; see [Permissions](https://github.com/steadybit/extension-azure#permissions)
+
+### Dependency updates
+
+- github.com/Azure/azure-sdk-for-go/sdk/azcore v1.24.0 → v1.24.1
+- github.com/Azure/azure-sdk-for-go/sdk/internal v1.13.0 → v1.13.1
+- github.com/golang-jwt/jwt/v5 v5.3.1 → v5.4.0
+- github.com/steadybit/action-kit/go/action_kit_test v1.4.17 → v1.4.19
+- github.com/steadybit/discovery-kit/go/discovery_kit_api v1.8.0 → v1.9.0
+- golang.org/x/crypto v0.59.0 → v0.60.0
+- golang.org/x/net v0.63.0 → v0.64.0
+- k8s.io/api v0.37.2 → v0.37.3
+- k8s.io/apimachinery v0.37.2 → v0.37.3
+- k8s.io/client-go v0.37.2 → v0.37.3
+- k8s.io/streaming v0.37.2 → v0.37.3
 
 ## v1.3.22
 
