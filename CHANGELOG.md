@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.4.0
+## Unreleased
 
 - feat: the "Change virtual machine state", "Change scale set instance state", "Trigger AKS instance termination" and "Trigger Cosmos DB failover" attacks tell whether Azure is still working on the request or has already completed it, and report an error if the operation has already failed when Azure answers. They still don't wait for the operation
 - feat: the "Disassociate NAT gateway" attack reports that the NAT gateway is removed from the subnets once Azure has completed the subnet change, and reports an error if Azure reports one for it
