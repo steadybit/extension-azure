@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- feat(chart): optional NetworkPolicy that only admits the Steadybit agent to the extension port (`networkPolicy.create` or `global.networkPolicy.create`, off by default)
+
 ## v1.4.0
 
 - feat: the "Change virtual machine state", "Change scale set instance state", "Trigger AKS instance termination" and "Trigger Cosmos DB failover" attacks tell whether Azure is still working on the request or has already completed it, and report an error if the operation has already failed when Azure answers. They still don't wait for the operation
