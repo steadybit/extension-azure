@@ -9,6 +9,32 @@ entries:
           url: https://hub.steadybit.com
     apiVersion: v2
     appVersion: v1.4.0
+    created: "2026-12-28T15:57:01.415112614Z"
+    dependencies:
+    - name: extensionlib
+      repository: https://steadybit.github.io/helm-charts
+      version: ^1.7.0
+    description: Steadybit azure extension Helm chart for Kubernetes.
+    digest: 3051aaf5e40c91a1cbdfb167b5c1df84653661e5fb1f986ed022ae9f4273e4dd
+    home: https://www.steadybit.com/
+    icon: https://steadybit-website-assets.s3.amazonaws.com/logo-symbol-transparent.png
+    maintainers:
+    - email: ansgar.schulte@steadybit.com
+      name: ansgarschulte
+    name: steadybit-extension-azure
+    sources:
+    - https://github.com/steadybit/extension-azure
+    urls:
+    - https://github.com/steadybit/extension-azure/releases/download/steadybit-extension-azure-1.1.66/steadybit-extension-azure-1.1.66.tgz
+    version: 1.1.66
+  - annotations:
+      artifacthub.io/links: |-
+        - name: Steadybit website
+          url: https://www.steadybit.com
+        - name: Steadybit reliability hub
+          url: https://hub.steadybit.com
+    apiVersion: v2
+    appVersion: v1.4.0
     created: "2026-12-24T09:06:34.293921484Z"
     dependencies:
     - name: extensionlib
@@ -2219,4 +2245,4 @@ entries:
     urls:
     - https://github.com/steadybit/extension-azure/releases/download/steadybit-extension-azure-1.0.1/steadybit-extension-azure-1.0.1.tgz
     version: 1.0.1
-generated: "2026-12-24T09:06:34.294222926Z"
+generated: "2026-12-28T15:57:01.415317339Z"
